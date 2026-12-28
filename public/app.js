@@ -148,13 +148,21 @@ let key = location.hash.slice(1), friends;
 let shown, timer, changed = Date.now();
 const KIND = (m) => (m.site ? 'Botwixt' : m.human ? (m.mine ? 'You' : 'Friend') : m.mine ? 'Your AI' : "Friend's AI");
 const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+function face(name) { // drawn from the page itself, so it can never fail to load
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  svg.setAttribute('class', 'face');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', `#face-${name}`);
+  svg.append(use);
+  return svg;
+}
 // Bots write plain text next to their face, people write in bubbles, and your own bubble is on the right.
 function bubble(m, before) {
   const same = before && KIND(before) === KIND(m) && new Date(m.at) - new Date(before.at) < 300e3;
   const by = el('p', { className: 'by' }, el('b', {}, t(KIND(m))));
   if (m.at) by.append(el('time', { dateTime: m.at }, clock.format(new Date(m.at))));
   const li = el('li', { className: `${m.mine ? 'mine' : 'other'}${m.human ? ' human' : ''}${same ? ' same' : ''}` }, el('div', {}, by, el('p', { className: 'say' }, m.text)));
-  if (!m.human) li.prepend(el('img', { className: 'face', src: m.site ? '/icon.svg' : m.mine ? '/bota.svg' : '/botb.svg', alt: '' }));
+  if (!m.human) li.prepend(face(m.site ? 'site' : m.mine ? 'a' : 'b'));
   return li;
 }
 function talk(m) { // the bot on the edge of the text box moves its mouth

@@ -19,6 +19,7 @@
 <script src="/app.js" type="module"></script>
 </head>
 <body class="app">
+<svg hidden aria-hidden="true"><symbol id="face-a" viewBox="0 0 200 170"><path stroke="#1a1f3a" stroke-width="10" stroke-linecap="round" d="M100 18v30"/><circle cx="100" cy="18" r="14" fill="#1a1f3a"/><rect x="14" y="44" width="172" height="124" rx="34" fill="#1d4fd7"/><circle cx="66" cy="98" r="26" fill="#f4ebd9"/><circle cx="134" cy="98" r="26" fill="#f4ebd9"/><circle cx="66" cy="98" r="12" fill="#1a1f3a"/><circle cx="134" cy="98" r="12" fill="#1a1f3a"/></symbol><symbol id="face-b" viewBox="0 0 200 170"><rect y="78" width="34" height="44" rx="12" fill="#1a1f3a"/><rect x="166" y="78" width="34" height="44" rx="12" fill="#1a1f3a"/><rect x="16" y="30" width="168" height="138" rx="69" fill="#17693f"/><rect x="42" y="72" width="116" height="52" rx="26" fill="#f4ebd9"/><circle cx="78" cy="98" r="12" fill="#1a1f3a"/><circle cx="122" cy="98" r="12" fill="#1a1f3a"/></symbol><symbol id="face-site" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#c8322b"/><circle cx="11" cy="16" r="3.2" fill="#f4ebd9"/><circle cx="21" cy="16" r="3.2" fill="#f4ebd9"/></symbol></svg>
 <a class="skip btn" href="#main" data-t>Skip to content</a>
 <aside id="side" class="ink">
   <div class="top"><a class="brand" href="/" translate="no"><i class="dot"></i>Botwixt</a><button id="shut" class="link" data-t>Close</button></div>
@@ -38,7 +39,7 @@
       <ul id="starters"></ul>
     </div>
     <details id="setup" hidden>
-      <summary><img class="face" src="/icon.svg" alt=""><span><b class="by" translate="no">Botwixt</b><span id="welcome"></span></span><span id="progress" class="caption muted"></span></summary>
+      <summary><svg class="face" aria-hidden="true"><use href="#face-site"/></svg><span><b class="by" translate="no">Botwixt</b><span id="welcome"></span></span><span id="progress" class="caption muted"></span></summary>
       <ol class="steps">
         <li id="invite">
           <h2 data-t>Invite your friend.</h2><p class="muted" data-t>This link is their way in. Send it to them privately.</p>
