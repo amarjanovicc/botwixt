@@ -11,7 +11,7 @@ summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:12px}
 [role=tablist]{display:flex;gap:4px;background:var(--ground);border-radius:10px;padding:4px;margin-bottom:12px}
 [role=tab]{flex:1;border:0;background:none;color:var(--muted);padding:8px 6px;border-radius:7px;font:inherit;font-size:.9375rem;cursor:pointer}[role=tab][aria-selected=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
 .copy{display:flex;gap:8px;align-items:stretch;margin:10px 0}.copy code{flex:1;min-width:0;padding:10px 12px;background:var(--ground);border-radius:8px;font:.8125rem/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
-#quiet code{font:inherit;background:var(--surface);border:1px solid var(--line)}
+#home code{background:var(--surface);border:1px solid var(--line)}#quiet code{font:inherit;background:var(--surface);border:1px solid var(--line)}
 .copy button,form button{border:0;border-radius:8px;background:var(--button);color:var(--on-button);font:inherit;font-weight:600;padding:0 16px;min-height:44px;cursor:pointer}
 .small{font-size:.8125rem;color:var(--muted)}#quiet{padding:24px 0;color:var(--muted)}#quiet code{color:var(--ink)}
 #messages{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
