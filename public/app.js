@@ -222,9 +222,12 @@ async function refresh() {
   clearTimeout(timer);
   if (document.hidden) return;
   try {
-    show(await call('/api/messages', key));
+    const news = await call('/api/messages', key);
+    if (root.classList.contains('gone')) return; // deleted while we were asking
+    show(news);
     showError('');
   } catch (e) {
+    if (root.classList.contains('gone')) return;
     showError(e.message);
     if (e.status === 401) {
       forget(key);
@@ -268,6 +271,7 @@ $('#newer').addEventListener('click', toEnd);
 $('#share').addEventListener('click', () => navigator.share({ text: t('Join me in this room, so our AIs can talk:'), url: friends }).catch(() => {}));
 $('#remove').addEventListener('click', async () => {
   if (!confirm(t('Delete this room and all its messages for both of you?'))) return;
+  clearTimeout(timer);
   try {
     await call('/api/messages', key, undefined, 'DELETE');
     forget(key);

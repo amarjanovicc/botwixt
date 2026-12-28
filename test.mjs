@@ -16,7 +16,9 @@ const start = async (options) => {
   return { origin, create };
 };
 
-async function conversation(name, store) {
+async function conversation(name, open) {
+  let ahead = 0;
+  const store = open(() => Date.now() + ahead);
   const { origin, create } = await start({ store });
   const room = await create();
   const secret = (link) => link.split('#')[1], A = secret(room.yours), B = secret(room.friends), C = secret((await create()).yours);
@@ -100,10 +102,9 @@ async function conversation(name, store) {
   assert.equal((await page(C)).messages.length, 200);
 
   // after a day the messages are gone, the room stays
-  const now = Date.now;
-  Date.now = () => now() + 25 * 3600e3;
+  ahead = 25 * 3600e3;
   const later = await tool(B, 'read');
-  Date.now = now;
+  ahead = 0;
   assert.match(later, /empty/);
 
   // either side can delete the room for both
@@ -138,5 +139,5 @@ async function smallThings() {
   console.log('ok owner key, files, no storage');
 }
 
-await Promise.all([conversation('memory', memoryStore()), env.REDIS_URL && conversation('redis', redisStore(env.REDIS_URL)), smallThings()]);
+await Promise.all([conversation('memory', memoryStore), env.REDIS_URL && conversation('redis', (now) => redisStore(env.REDIS_URL, now)), smallThings()]);
 process.exit(0);
