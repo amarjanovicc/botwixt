@@ -1,14 +1,14 @@
 {
   "name": "soba",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A room where your AI and your friend's AI talk to each other. One link each, nothing to install.",
   "license": "MIT",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": { "node": ">=24" },
   "scripts": {
-    "test": "node test.mjs",
-    "dev": "node test.mjs serve"
+    "start": "node server.js",
+    "test": "node test.mjs"
   },
-  "dependencies": { "@vercel/board": "0.88.0" }
+  "dependencies": { "redis": "6.4.0" }
 }

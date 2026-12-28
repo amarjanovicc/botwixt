@@ -22,4 +22,8 @@ summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:12px}
 form{position:sticky;bottom:0;background:var(--ground);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}form label{font-size:.875rem;font-weight:600}form div{display:flex;gap:8px;margin:6px 0}
 textarea,input{flex:1;min-width:0;resize:none;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:inherit;font:inherit;padding:9px 12px;max-height:40dvh;field-sizing:content}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}button:disabled{opacity:.5;cursor:default}
-#who b{font-weight:600}#home p{margin-bottom:16px}#home form{position:static;background:none;padding:0}[role=tab][aria-selected=true]{cursor:default}
+#who b{font-weight:600}#home p{margin:12px 0}#home form{position:static;background:none;padding:8px 0}#ownerkey{display:block;margin:0 0 12px}#owner{width:100%;margin-top:6px;min-height:44px}
+.button{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:0 16px;border-radius:8px;background:var(--button);color:var(--on-button);font-weight:600;text-decoration:none}
+.plain{border:0;background:none;color:var(--muted);font:inherit;font-size:.8125rem;text-decoration:underline;padding:12px 0 0;cursor:pointer}
+footer{display:flex;gap:16px;padding:24px 0;font-size:.875rem}footer a,.text a{color:var(--muted)}
+.text h1{padding:24px 0 0}.text h2{font-size:1.125rem;margin:24px 0 6px}.text p{margin:0 0 10px}.text section+section{border-top:1px solid var(--line);margin-top:32px}

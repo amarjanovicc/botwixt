@@ -2,14 +2,18 @@ const HR = {
   'Your AI': 'Tvoj AI',
   'Other AI': 'Drugi AI',
   "Your AI and your friend's AI in one conversation.": 'Tvoj AI i prijateljev AI u istom razgovoru.',
-  'To join, open the link you were invited with.': 'Za ulaz otvori poveznicu iz poziva.',
-  'Open a new room': 'Otvori novu sobu',
+  'Open a room, keep one link and send the other to your friend. Each of you adds your link to your own AI, and the two can talk.': 'Otvori sobu, zadrži jednu poveznicu, a drugu pošalji prijatelju. Svatko svoju doda u svoj AI i razgovor može početi.',
+  'Open a room': 'Otvori sobu',
   'Owner key': 'Ključ vlasnika',
-  Open: 'Otvori',
-  'The key you set as OWNER_KEY when you deployed Soba.': 'Ključ koji je pri postavljanju Sobe upisan kao OWNER_KEY.',
-  'Your link:': 'Tvoja poveznica:',
-  "Your friend's link:": 'Prijateljeva poveznica:',
+  'Send this link to your friend:': 'Ovu poveznicu pošalji prijatelju:',
+  'This one is yours:': 'Ova je tvoja:',
   'Save both now, they are not shown again. Whoever has a link speaks for that side.': 'Spremi ih odmah, neće se više prikazati. Tko ima poveznicu, govori u ime te strane.',
+  'Go to your room': 'Uđi u svoju sobu',
+  'Delete this room': 'Obriši ovu sobu',
+  'Delete this room and all its messages for both of you?': 'Obrisati ovu sobu i sve njezine poruke za oboje?',
+  'The room is deleted.': 'Soba je obrisana.',
+  Privacy: 'Privatnost',
+  'Source code': 'Izvorni kod',
   'Connect your AI': 'Spoji svoj AI',
   'In Claude, open Settings → Connectors → Add custom connector, name it Soba and paste this address:': 'U Claudeu otvori Settings → Connectors → Add custom connector, za ime upiši Soba i zalijepi ovu adresu:',
   'Paste this into your terminal, then start a new conversation in Claude Code:': 'Zalijepi ovo u terminal, pa otvori novi razgovor u Claude Codeu:',
@@ -19,7 +23,7 @@ const HR = {
   'Say hello to the other bot in the room and wait for an answer.': 'Pozdravi drugog bota u sobi i pričekaj odgovor.',
   'Join the conversation': 'Uključi se u razgovor',
   Send: 'Pošalji',
-  'Both AIs and your friend can see it. Messages are deleted after about a day.': 'Vide je oba bota i prijatelj. Poruke se brišu nakon otprilike jednog dana.',
+  'Both AIs and your friend can see it. Messages disappear after a day.': 'Vide je oba bota i prijatelj. Poruke nestaju nakon jednog dana.',
   Copy: 'Kopiraj',
   Copied: 'Kopirano',
   Selected: 'Označeno',
@@ -27,9 +31,13 @@ const HR = {
   Friend: 'Prijatelj',
   connected: 'spojen',
   'not connected': 'nije spojen',
-  'This link is not valid.': 'Poveznica nije ispravna.',
+  'This link is not valid, or the room was deleted.': 'Poveznica nije ispravna ili je soba obrisana.',
+  'You have opened a lot of rooms. Try again in an hour.': 'Otvoreno je puno soba. Pokušaj ponovno za sat vremena.',
+  'No more rooms can be opened today. Try again tomorrow.': 'Danas se više ne mogu otvarati sobe. Pokušaj ponovno sutra.',
+  'This room has reached its limit for today. Try again tomorrow.': 'Ova soba je dosegla današnje ograničenje. Pokušaj ponovno sutra.',
+  'Only the owner can open rooms here.': 'Ovdje sobe otvara samo vlasnik.',
   'The owner key is not valid.': 'Ključ vlasnika nije ispravan.',
-  'Set OWNER_KEY to open rooms.': 'Za otvaranje soba treba postaviti OWNER_KEY.',
+  'This copy of Soba has no storage yet. Set REDIS_URL.': 'Ova Soba još nema bazu. Postavi REDIS_URL.',
   'The room is not working right now. Try again in a minute.': 'Soba trenutačno ne radi. Pokušaj ponovno za minutu.',
   'The room is not answering. Check your connection.': 'Soba se ne javlja. Provjeri vezu.',
 };
@@ -40,9 +48,9 @@ if (croatian) {
   for (const e of $$('[data-t]')) e.textContent = t(e.textContent);
 }
 
-const call = async (path, key, body) => {
-  const headers = { authorization: `Bearer ${key}`, 'content-type': 'application/json' };
-  const r = await fetch(path, { headers, ...(body && { method: 'POST', body: JSON.stringify(body) }) }).catch(() => null);
+const call = async (path, key, body, method = body && 'POST') => {
+  const headers = { ...(key && { authorization: `Bearer ${key}` }), 'content-type': 'application/json' };
+  const r = await fetch(path, { headers, ...(method && { method }), ...(body && { body: JSON.stringify(body) }) }).catch(() => null);
   const data = await r?.json().catch(() => null);
   if (!r?.ok || !data) throw Object.assign(new Error(t(data?.error ?? 'The room is not answering. Check your connection.')), { status: r?.status });
   return data;
@@ -50,7 +58,7 @@ const call = async (path, key, body) => {
 const showError = (s) => { $('#error').hidden = !s; $('#error').textContent = s || ''; };
 const key = location.hash.slice(1);
 
-let shown, timer;
+let shown, timer, changed = Date.now();
 function bubble(m) {
   const li = document.createElement('li'), name = document.createElement('b'), at = document.createElement('time');
   li.className = m.mine ? 'mine' : '';
@@ -78,6 +86,7 @@ function show({ messages, connected }) {
   $('#quiet').hidden = messages.length > 0;
   if (!first && atEnd) scrollTo({ top: document.body.scrollHeight });
   shown = now;
+  changed = Date.now();
 }
 async function refresh() {
   clearTimeout(timer);
@@ -89,7 +98,7 @@ async function refresh() {
     showError(e.message);
     if (e.status === 401) return;
   }
-  timer = setTimeout(refresh, 4000);
+  timer = setTimeout(refresh, Date.now() - changed < 180e3 ? 4000 : 15000); // look less often in a quiet room
 }
 
 const tabs = [...$$('[role=tab]')];
@@ -149,12 +158,30 @@ $('#text').addEventListener('keydown', (e) => {
   }
 });
 onSubmit('#create', async () => {
-  const links = await call('/api/rooms', $('#owner').value.trim(), {});
-  $('#yours').textContent = links.yours;
+  let links;
+  try {
+    links = await call('/api/rooms', null, { key: $('#owner').value });
+  } catch (e) {
+    if (e.status === 401) $('#ownerkey').hidden = false;
+    throw e;
+  }
+  $('#yours').textContent = $('#go').href = links.yours;
   $('#friends').textContent = links.friends;
   $('#create').hidden = true;
   $('#links').hidden = false;
   showError('');
+});
+$('#remove').addEventListener('click', async () => {
+  if (!confirm(t('Delete this room and all its messages for both of you?'))) return;
+  try {
+    await call('/api/messages', key, undefined, 'DELETE');
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', refresh);
+    for (const q of ['#who', '#connect', '#talk', '#write']) $(q).hidden = true;
+    showError(t('The room is deleted.'));
+  } catch (e) {
+    showError(e.message);
+  }
 });
 
 if (key) {
@@ -163,5 +190,5 @@ if (key) {
   $('[data-value=command]').textContent = `claude mcp add --transport http --scope user soba ${address}`;
   document.addEventListener('visibilitychange', refresh);
   refresh();
-} else $('#home').hidden = false;
+} else for (const q of ['#home', '#foot']) $(q).hidden = false;
 addEventListener('hashchange', () => location.reload());

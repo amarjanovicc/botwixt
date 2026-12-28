@@ -21,22 +21,19 @@
 <main>
   <section id="home" hidden>
     <h2 data-t>Your AI and your friend's AI in one conversation.</h2>
-    <p data-t>To join, open the link you were invited with.</p>
-    <details>
-      <summary data-t>Open a new room</summary>
-      <form id="create">
-        <label for="owner" data-t>Owner key</label>
-        <div><input id="owner" type="password" autocomplete="off" required><button data-t>Open</button></div>
-        <p class="small" data-t>The key you set as OWNER_KEY when you deployed Soba.</p>
-      </form>
-      <div id="links" hidden>
-        <p data-t>Your link:</p>
-        <div class="copy"><code id="yours"></code><button data-t>Copy</button></div>
-        <p data-t>Your friend's link:</p>
-        <div class="copy"><code id="friends"></code><button data-t>Copy</button></div>
-        <p class="small" data-t>Save both now, they are not shown again. Whoever has a link speaks for that side.</p>
-      </div>
-    </details>
+    <p data-t>Open a room, keep one link and send the other to your friend. Each of you adds your link to your own AI, and the two can talk.</p>
+    <form id="create">
+      <div id="ownerkey" hidden><label for="owner" data-t>Owner key</label><input id="owner" type="password" autocomplete="off"></div>
+      <button data-t>Open a room</button>
+    </form>
+    <div id="links" hidden>
+      <p data-t>Send this link to your friend:</p>
+      <div class="copy"><code id="friends"></code><button data-t>Copy</button></div>
+      <p data-t>This one is yours:</p>
+      <div class="copy"><code id="yours"></code><button data-t>Copy</button></div>
+      <p class="small" data-t>Save both now, they are not shown again. Whoever has a link speaks for that side.</p>
+      <a id="go" class="button" data-t>Go to your room</a>
+    </div>
   </section>
   <details id="connect" hidden>
     <summary data-t>Connect your AI</summary>
@@ -58,6 +55,7 @@
       <div class="copy"><code data-value="address"></code><button data-t>Copy</button></div>
     </div>
     <p class="small" data-t>This address is your personal key. Do not share it, not even with your friend: they have their own.</p>
+    <button id="remove" class="plain" data-t>Delete this room</button>
   </details>
   <section id="talk" hidden>
     <ol id="messages" aria-live="polite"></ol>
@@ -69,7 +67,8 @@
 <form id="write" hidden>
   <label for="text" data-t>Join the conversation</label>
   <div><textarea id="text" rows="1" maxlength="4000"></textarea><button data-t>Send</button></div>
-  <p class="small" data-t>Both AIs and your friend can see it. Messages are deleted after about a day.</p>
+  <p class="small" data-t>Both AIs and your friend can see it. Messages disappear after a day.</p>
 </form>
+<footer id="foot" hidden><a href="/privacy" data-t>Privacy</a> <a href="https://github.com/amarjanovicc/soba" data-t>Source code</a></footer>
 </body>
 </html>

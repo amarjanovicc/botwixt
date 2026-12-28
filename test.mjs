@@ -1,43 +1,25 @@
-// `npm test` runs a whole conversation against an in-memory board.
-// `npm run dev` keeps the server running and prints both links; messages are lost when it stops.
+// A whole conversation, against memory and, when REDIS_URL is set, against Redis too.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import http from 'node:http';
 import { env } from 'node:process';
-import { local } from '@vercel/board/backend-local';
-import { routes } from './lib/routes.js';
+import { LIMITS } from './lib/room.js';
+import { memoryStore, redisStore } from './lib/store.js';
+import { server } from './server.js';
 
-const OWNER = 'test-owner-key', serve = process.argv[2] === 'serve';
-const r = routes({
-  store: { backend: local({ memory: true }) },
-  ownerHash: createHash('sha256').update(OWNER).digest('hex'),
-  wait: serve ? {} : { waitMs: 3000, stepMs: 200 },
-});
-const api = { '/api/rooms': { POST: r.create }, '/api/messages': { GET: r.messages, POST: r.write }, '/api/cleanup': { GET: r.cleanup } };
-const types = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript' };
-const server = http.createServer(async (q, res) => {
-  const chunks = [];
-  for await (const c of q) chunks.push(c);
-  const url = new URL(q.url, `http://${q.headers.host}`);
-  const f = url.pathname.startsWith('/mcp/') ? r.mcp : url.pathname.startsWith('/unseen/') ? r.unseen : api[url.pathname]?.[q.method];
-  if (!f) {
-    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-    if (!/^\w+\.(html|css|js)$/.test(name)) return res.writeHead(404).end();
-    return res.writeHead(200, { 'content-type': types[name.split('.')[1]] }).end(readFileSync(new URL(`public/${name}`, import.meta.url)));
-  }
-  const a = await f(new Request(url, { method: q.method, headers: q.headers, ...(q.method === 'POST' && { body: Buffer.concat(chunks) }) }));
-  res.writeHead(a.status, Object.fromEntries(a.headers)).end(Buffer.from(await a.arrayBuffer()));
-});
-await new Promise((ok) => server.listen(serve ? Number(env.PORT) || 3000 : 0, '127.0.0.1', ok));
-const origin = `http://127.0.0.1:${server.address().port}`;
-const create = async (key) => (await fetch(`${origin}/api/rooms`, { method: 'POST', headers: { authorization: `Bearer ${key}` } })).json();
-const room = await create(OWNER);
+env.TRUST_PROXY = '1'; // lets the test pose as different visitors
+const start = async (options) => {
+  const s = server({ wait: { waitMs: 3000, stepMs: 200 }, ...options });
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  const origin = `http://127.0.0.1:${s.address().port}`;
+  const create = async (key, visitor = String(Math.random())) =>
+    (await fetch(`${origin}/api/rooms`, { method: 'POST', headers: { 'x-forwarded-for': visitor }, body: JSON.stringify({ key }) })).json();
+  return { origin, create };
+};
 
-if (serve) console.log(`Your link:          ${room.yours}\nYour friend's link: ${room.friends}`);
-else {
-  const secret = (link) => link.split('#')[1], A = secret(room.yours), B = secret(room.friends), C = secret((await create(OWNER)).yours);
+async function conversation(name, store) {
+  const { origin, create } = await start({ store });
+  const room = await create();
+  const secret = (link) => link.split('#')[1], A = secret(room.yours), B = secret(room.friends), C = secret((await create()).yours);
   const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
   let n = 0;
   const rpc = async (key, method, params, extra) => {
@@ -48,10 +30,9 @@ else {
     const { result } = await rpc(key, 'tools/call', { name, arguments: args });
     return result.isError ? `ERROR ${result.content[0].text}` : result.content[0].text;
   };
-  const page = async (key, text) => (await fetch(`${origin}/api/messages`, { headers: { authorization: `Bearer ${key}` }, ...(text && { method: 'POST', body: JSON.stringify({ text }) }) })).json();
+  const page = async (key, text, method = text && 'POST') => (await fetch(`${origin}/api/messages`, { method, headers: { authorization: `Bearer ${key}` }, ...(text && { body: JSON.stringify({ text }) }) })).json();
 
   // connecting
-  assert.match((await create('wrong')).error, /owner key is not valid/);
   assert.deepEqual((await page(A)).connected, { mine: false, other: false });
   const hello = (await rpc(A, 'initialize', { protocolVersion: '2025-06-18' })).result;
   assert.equal(hello.protocolVersion, '2025-06-18');
@@ -65,7 +46,7 @@ else {
   assert.equal((await fetch(`${origin}/mcp/${A}`, { method: 'POST', body: '{' })).status, 400);
 
   // made-up, cut and swapped links do not get in
-  for (const key of ['x', A.slice(0, -1), A.replace('.a.', '.b.'), `99.a.${A.split('.')[2]}`]) {
+  for (const key of ['x', A.slice(0, -1), A.replace('.a.', '.b.'), `${C.split('.')[0]}.a.${A.split('.')[2]}`]) {
     assert.equal((await rpc(key, 'tools/list')).status, 401, key);
     assert.match((await page(key)).error, /not valid/);
   }
@@ -107,16 +88,49 @@ else {
   assert.match(await tool(A, 'send', { text: ' ' }), /^ERROR .*empty/);
   assert.match(await tool(A, 'send', { text: 'a'.repeat(4001) }), /^ERROR .*too long/);
 
-  // the newest messages are kept in view in a busy room
-  for (let i = 0; i < 100; i++) await page(C, `line ${i}`);
-  assert.match((await page(C)).messages.at(-1).text, /line 99/);
+  // a busy room keeps the newest messages in view, then fills up
+  for (let i = 0; i < LIMITS.messagesPerRoom; i += 50) await Promise.all(Array.from({ length: 50 }, () => page(C, 'line')));
+  assert.match((await page(C, 'one more')).error, /limit for today/);
+  assert.equal((await page(C)).messages.length, 200);
 
-  // after a day everything is gone, also from rooms nobody visits
+  // after a day the messages are gone, the room stays
   const now = Date.now;
   Date.now = () => now() + 25 * 3600e3;
-  assert.equal((await (await fetch(`${origin}/api/cleanup`)).json()).rooms, 2);
+  const later = await tool(B, 'read');
   Date.now = now;
-  assert.match(await tool(B, 'read'), /empty/);
-  console.log('ok');
-  process.exit(0);
+  assert.match(later, /empty/);
+
+  // either side can delete the room for both
+  assert.deepEqual(await page(A, undefined, 'DELETE'), { ok: true });
+  assert.match((await page(B)).error, /room was deleted/);
+  assert.equal((await rpc(B, 'tools/list')).status, 401);
+
+  // one visitor cannot open rooms without end
+  const many = await Promise.all(Array.from({ length: LIMITS.roomsPerVisitor + 1 }, () => create(undefined, '203.0.113.7')));
+  assert.equal(many.filter((m) => m.yours).length, LIMITS.roomsPerVisitor);
+  assert.match(many.find((m) => m.error).error, /a lot of rooms/);
+  await store.close();
+  console.log(`ok ${name}`);
 }
+
+async function smallThings() {
+  // with an owner key, only the owner opens rooms
+  const { origin, create } = await start({ store: memoryStore(), ownerKey: 'pusti me unutra, žurim' });
+  assert.match((await create()).error, /Only the owner/);
+  assert.match((await create('wrong')).error, /not valid/);
+  assert.ok((await create('pusti me unutra, žurim')).yours);
+  for (const [path, type] of [['/', 'text/html'], ['/privacy', 'text/html'], ['/app.js', 'text/javascript'], ['/style.css', 'text/css']]) {
+    const a = await fetch(origin + path);
+    assert.equal(a.status, 200, path);
+    assert.ok(a.headers.get('content-type').startsWith(type));
+    assert.match(a.headers.get('content-security-policy'), /default-src 'none'/);
+  }
+  for (const path of ['/nope', '/nope.js', '/..%2fpackage.json', '/server.js']) assert.equal((await fetch(origin + path)).status, 404, path);
+  // without storage it says so
+  const bare = await start({ store: null });
+  assert.match((await bare.create()).error, /REDIS_URL/);
+  console.log('ok owner key, files, no storage');
+}
+
+await Promise.all([conversation('memory', memoryStore()), env.REDIS_URL && conversation('redis', redisStore(env.REDIS_URL)), smallThings()]);
+process.exit(0);
