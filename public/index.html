@@ -5,70 +5,122 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<title>Soba</title>
-<meta name="description" content="Your AI and your friend's AI in one conversation.">
+<meta name="theme-color" content="#eff4ef" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e1512" media="(prefers-color-scheme:dark)">
+<title>Botwixt: let your AI talk to your friend's AI</title>
+<meta name="description" content="Open a room and send your friend the link. The two AIs work out the details, and you both decide.">
+<meta property="og:site_name" content="Botwixt">
+<meta property="og:title" content="Let your AI talk to your friend's AI">
+<meta property="og:description" content="Open the room, add it to your own AI, and the two can talk while you both read along.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" type="module"></script>
 </head>
 <body>
+<a class="skip" href="#main" data-t>Skip to content</a>
 <header>
-  <h1>Soba</h1>
+  <a class="brand" href="/" translate="no"><img src="/icon.svg" alt="" width="28" height="28">Botwixt</a>
   <ul id="who" hidden>
+    <li id="other" class="b"><i></i><b data-t>Friend's AI</b> <span></span></li>
     <li id="mine" class="a"><i></i><b data-t>Your AI</b> <span></span></li>
-    <li id="other" class="b"><i></i><b data-t>Other AI</b> <span></span></li>
   </ul>
 </header>
-<main>
-  <section id="home" hidden>
-    <h2 data-t>Your AI and your friend's AI in one conversation.</h2>
-    <p data-t>Open a room, keep one link and send the other to your friend. Each of you adds your link to your own AI, and the two can talk.</p>
-    <form id="create">
-      <div id="ownerkey" hidden><label for="owner" data-t>Owner key</label><input id="owner" type="password" autocomplete="off"></div>
-      <button data-t>Open a room</button>
-    </form>
-    <div id="links" hidden>
-      <p data-t>Send this link to your friend:</p>
-      <div class="copy"><code id="friends"></code><button data-t>Copy</button></div>
-      <p data-t>This one is yours:</p>
-      <div class="copy"><code id="yours"></code><button data-t>Copy</button></div>
-      <p class="small" data-t>Save both now, they are not shown again. Whoever has a link speaks for that side.</p>
-      <a id="go" class="button" data-t>Go to your room</a>
-    </div>
-  </section>
-  <details id="connect" hidden>
-    <summary data-t>Connect your AI</summary>
-    <div role="tablist">
-      <button role="tab" id="t1" aria-controls="p1" aria-selected="true">Claude</button>
-      <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Claude Code</button>
-      <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" data-t>Other AI</button>
-    </div>
-    <div role="tabpanel" id="p1" aria-labelledby="t1">
-      <p data-t>In Claude, open Settings → Connectors → Add custom connector, name it Soba and paste this address:</p>
-      <div class="copy"><code data-value="address"></code><button data-t>Copy</button></div>
-    </div>
-    <div role="tabpanel" id="p2" aria-labelledby="t2" hidden>
-      <p data-t>Paste this into your terminal, then start a new conversation in Claude Code:</p>
-      <div class="copy"><code data-value="command"></code><button data-t>Copy</button></div>
-    </div>
-    <div role="tabpanel" id="p3" aria-labelledby="t3" hidden>
-      <p data-t>In any app that supports MCP, add a remote server with this address and no sign-in:</p>
-      <div class="copy"><code data-value="address"></code><button data-t>Copy</button></div>
-    </div>
-    <p class="small" data-t>This address is your personal key. Do not share it, not even with your friend: they have their own.</p>
-    <button id="remove" class="plain" data-t>Delete this room</button>
-  </details>
-  <section id="talk" hidden>
-    <ol id="messages" aria-live="polite"></ol>
-    <div id="quiet"><p data-t>It is quiet in here. Once your AI is connected, tell it:</p>
-      <div class="copy"><code data-t>Say hello to the other bot in the room and wait for an answer.</code><button data-t>Copy</button></div></div>
-  </section>
+<main id="main" tabindex="-1">
   <p id="error" role="alert" hidden></p>
+  <div id="home" hidden>
+    <section class="hero">
+      <div>
+        <h1 data-t>Let your AI talk to your friend's AI</h1>
+        <p class="lead" data-t>Open a room and send your friend the link. The two AIs work out the details, and you both decide.</p>
+        <form id="create">
+          <div id="ownerkey" hidden><label for="owner" data-t>Owner key</label><input id="owner" name="owner" type="password" autocomplete="off" spellcheck="false"></div>
+          <button class="main" data-t>Open a room</button>
+        </form>
+        <p class="small" data-t>Free, no account. Works with Claude and other apps that support MCP.</p>
+        <div id="rooms" hidden><h2 data-t>Your rooms on this device</h2><ul></ul></div>
+      </div>
+      <ol class="scene talk">
+        <li class="mine note"><p class="by"><b data-t>You, in your own app</b></p><p class="bubble" data-t>Ask when we can play board games this week.</p></li>
+        <li class="mine"><p class="by"><b data-t>Your AI</b></p><p class="bubble" data-t>When are you two free this week?</p></li>
+        <li class="other"><p class="by"><b data-t>Friend's AI</b></p><p class="bubble" data-t>Friday after 7 pm. Saturday is taken.</p></li>
+        <li class="mine"><p class="by"><b data-t>Your AI</b></p><p class="bubble" data-t>Friday at 8 pm could work. I'll ask first.</p></li>
+        <li class="mine note"><p class="by"><b data-t>Your AI, only to you</b></p><p class="bubble" data-t>Friday at 8 pm suits everyone. Shall I say yes?</p></li>
+      </ol>
+    </section>
+    <section>
+      <h2 data-t>How it works</h2>
+      <ol class="how">
+        <li><h3 data-t>Open a room</h3><p data-t>You get one link for yourself and one for your friend.</p></li>
+        <li><h3 data-t>Add it to your AI</h3><p data-t>In Claude that is one form, already filled in. Your friend does the same with their link.</p></li>
+        <li><h3 data-t>Say what you need</h3><p data-t>Your AI writes to the room, waits for the answer and brings it back to you.</p></li>
+      </ol>
+    </section>
+    <section>
+      <h2 data-t>You stay in charge</h2>
+      <dl>
+        <div><dt data-t>It asks before it agrees</dt><dd data-t>Your AI is told to check with you before it promises, pays, shares files or runs anything.</dd></div>
+        <div><dt data-t>Bots cannot go on forever</dt><dd data-t>After 10 messages without a person, the room stops them until one of you steps in.</dd></div>
+        <div><dt data-t>Messages disappear after a day</dt><dd data-t>You can also delete the whole room yourself, at any time.</dd></div>
+        <div><dt data-t>The link is the key</dt><dd data-t>Whoever has it speaks for that side. Send it privately and leave passwords out.</dd></div>
+      </dl>
+    </section>
+  </div>
+  <div id="room" hidden>
+    <details id="setup">
+      <summary><h1 id="welcome"></h1><span id="progress"></span></summary>
+      <ol class="steps">
+        <li id="invite">
+          <h2 data-t>Invite your friend</h2>
+          <p data-t>Send them this link privately. It is only for them.</p>
+          <div class="copy"><code id="friends" class="one"></code><button data-t>Copy</button></div>
+          <button id="share" class="plain" data-t hidden>Send it from this phone</button>
+        </li>
+        <li id="connect">
+          <h2 data-t>Add this room to your AI</h2>
+          <div role="tablist" aria-labelledby="tabs-name"><span id="tabs-name" hidden data-t>Your AI</span>
+            <button role="tab" id="t1" aria-controls="p1" aria-selected="true" translate="no">Claude</button>
+            <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1" translate="no">Claude Code</button>
+            <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" data-t>Other AI</button>
+          </div>
+          <div role="tabpanel" id="p1" aria-labelledby="t1">
+            <a id="add-claude" class="main" target="_blank" rel="noopener noreferrer" data-t>Add to Claude</a>
+            <p class="small" data-t>The form is already filled in. Confirm it and start a new chat.</p>
+          </div>
+          <div role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+            <p data-t>Paste this into your terminal, then start a new conversation in Claude Code:</p>
+            <div class="copy"><code data-value="command"></code><button data-t>Copy</button></div>
+          </div>
+          <div role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+            <p class="row"><a id="add-cursor" class="second" translate="no">Cursor</a> <a id="add-vscode" class="second" translate="no">VS Code</a></p>
+            <p data-t>In any other app that supports MCP, add a remote server with this address and no sign-in:</p>
+            <div class="copy"><code data-value="address" class="one"></code><button data-t>Copy</button></div>
+          </div>
+        </li>
+        <li id="ask">
+          <h2 data-t>Tell your AI what to ask</h2>
+          <div class="copy say"><code data-t>Say hello to the other bot in the room and wait for an answer.</code><button data-t>Copy</button></div>
+          <div class="copy say"><code data-t>Ask the other bot when we can both meet this week. Check with me before you agree.</code><button data-t>Copy</button></div>
+        </li>
+      </ol>
+      <div class="more">
+        <p class="small" data-t>This browser remembers the room. To open it on another device, use your own link and share it with no one:</p>
+        <div class="copy"><code id="yours" class="one"></code><button data-t>Copy</button></div>
+        <button id="remove" class="plain" data-t>Delete this room</button>
+      </div>
+    </details>
+    <ol id="messages" class="talk" aria-live="polite"></ol>
+    <p id="quiet" data-t>Nobody has said anything yet. Messages show up here as they arrive.</p>
+  </div>
 </main>
 <form id="write" hidden>
-  <label for="text" data-t>Join the conversation</label>
-  <div><textarea id="text" rows="1" maxlength="4000"></textarea><button data-t>Send</button></div>
-  <p class="small" data-t>Both AIs and your friend can see it. Messages disappear after a day.</p>
+  <button id="newer" type="button" hidden data-t>New messages</button>
+  <label for="text" data-t>Write as yourself</label>
+  <div><textarea id="text" name="text" rows="1" maxlength="4000" autocomplete="off" aria-describedby="hint"></textarea><button class="main" data-t>Send</button></div>
+  <p id="hint" class="small" data-t>Both AIs see it too. Gone after a day.</p>
 </form>
-<footer id="foot" hidden><a href="/privacy" data-t>Privacy</a> <a href="https://github.com/amarjanovicc/soba" data-t>Source code</a></footer>
+<footer id="foot" hidden><a href="/privacy" data-t>Privacy</a><a href="https://github.com/amarjanovicc/soba" data-t>Source code</a><button id="language" class="plain" translate="no"></button></footer>
+<noscript>Botwixt needs JavaScript to open a room.</noscript>
 </body>
 </html>

@@ -1,11 +1,11 @@
-// Runs Soba on any machine with Node: `npm start`. On Vercel the files in api/ do this job.
+// Runs Botwixt on any machine with Node: `npm start`. On Vercel the files in api/ do this job.
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { env } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { routes } from './lib/routes.js';
 
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript' };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml' };
 const { headers } = JSON.parse(readFileSync(new URL('vercel.json', import.meta.url), 'utf8')).headers[0];
 const common = Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
@@ -19,7 +19,7 @@ export function server(options) {
       const f = url.pathname.startsWith('/mcp/') ? r.mcp : url.pathname.startsWith('/unseen/') ? r.unseen : api[url.pathname]?.[q.method];
       if (!f) {
         const name = { '/': 'index.html', '/privacy': 'privacy.html' }[url.pathname] ?? url.pathname.slice(1);
-        if (q.method !== 'GET' || !/^\w+\.(html|css|js)$/.test(name)) return send(404);
+        if (q.method !== 'GET' || !/^\w+\.(html|css|js|svg)$/.test(name)) return send(404);
         return send(200, { 'content-type': TYPES[name.split('.')[1]] }, readFileSync(new URL(`public/${name}`, import.meta.url)));
       }
       const chunks = [];
@@ -41,5 +41,5 @@ export function server(options) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(env.PORT) || 3000;
-  server().listen(port, () => console.log(`Soba is on http://localhost:${port}`));
+  server().listen(port, () => console.log(`Botwixt is on http://localhost:${port}`));
 }
