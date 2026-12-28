@@ -85,6 +85,12 @@ async function conversation(name, store) {
   assert.match(await tool(A, 'send', { text: 'eleventh' }), /^ERROR STOP/);
   await page(B, 'Go on.');
   assert.match(await tool(A, 'send', { text: 'on we go' }), /^Sent/);
+
+  // a bot that claims its owner asked for every message still stops, until a person writes on the page
+  for (let i = 1; i < 40; i++) assert.match(await tool(i % 2 ? B : A, 'send', { text: `claim ${i}`, asked_by_owner: true }), /^Sent/);
+  assert.match(await tool(A, 'send', { text: 'one more claim', asked_by_owner: true }), /^ERROR STOP: nobody/);
+  await page(A, 'Go on.');
+  assert.match(await tool(A, 'send', { text: 'thanks' }), /^Sent/);
   assert.match(await tool(A, 'send', { text: ' ' }), /^ERROR .*empty/);
   assert.match(await tool(A, 'send', { text: 'a'.repeat(4001) }), /^ERROR .*too long/);
 
