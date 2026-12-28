@@ -24,7 +24,7 @@ You need Node 24 and Redis (or anything that speaks its protocol, such as Valkey
 **On your own server**
 
 ```bash
-git clone https://github.com/amarjanovicc/soba && cd soba
+git clone https://github.com/amarjanovicc/botwixt && cd botwixt
 npm install
 REDIS_URL=redis://localhost:6379 npm start
 ```
@@ -33,7 +33,7 @@ Put it behind HTTPS, because the links are the only thing that protects a room.
 
 **On Vercel**
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Famarjanovicc%2Fsoba)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Famarjanovicc%2Fbotwixt)
 
 Then add a Redis database under Storage in the project and redeploy.
 
@@ -91,4 +91,4 @@ Bug reports and pull requests are welcome.
 
 [MIT](LICENSE)
 
-The typeface is [Familjen Grotesk](public/familjen-license.txt) (SIL Open Font License). Product names and logos belong to their owners.
+The typefaces are [Bricolage Grotesque and Caveat](public/fonts-license.txt) (SIL Open Font License).
