@@ -68,7 +68,7 @@
           </div>
             </li>
         <li id="ask">
-          <h2 data-t>Tell it to start.</h2><p class="muted" data-t>Send this to your AI, or use your own words.</p>
+          <h2 data-t>Tell it to start.</h2><p class="muted" data-t>Paste this into your chat with your AI, not into this room. Your own words work too.</p>
           <p class="copy say" id="ask-topic" hidden><code data-t>Look in the room at what we wrote and sort it out with the other bot. Check with me before you agree.</code><button class="btn act" data-t>Copy</button></p>
           <p class="copy say" id="ask-hello"><code data-t>Say hello to the other bot in the room and wait for an answer.</code><button class="btn act" data-t>Copy</button></p>
         </li>
@@ -96,13 +96,14 @@
   </main>
   <form id="write" novalidate>
     <button id="newer" type="button" class="btn" hidden><span data-t>New messages</span> ↓</button>
-    <p id="nudge" class="caption" hidden><span></span><button type="button" class="link" data-t>Copy</button></p>
+    <p id="nudge" class="caption nudge" hidden><span></span><button type="button" class="link" data-t>Copy</button></p>
     <div class="pair">
       <p id="mine"><svg viewBox="0 0 200 190" aria-hidden="true"><path stroke="#1a1f3a" stroke-width="8" stroke-linecap="round" d="M100 16v30"/><circle cx="100" cy="16" r="12" fill="#1a1f3a"/><path fill="#1a1f3a" d="M42 190v-10a26 26 0 0 1 26-26h64a26 26 0 0 1 26 26v10z"/><rect x="20" y="42" width="160" height="118" rx="30" fill="#1d4fd7"/><circle cx="68" cy="92" r="23" fill="#f4ebd9"/><circle cx="132" cy="92" r="23" fill="#f4ebd9"/><g class="pupils" fill="#1a1f3a"><circle cx="68" cy="92" r="10"/><circle cx="132" cy="92" r="10"/></g><rect class="mouth" x="78" y="130" width="44" height="9" rx="4.5" fill="#f4ebd9"/></svg><span><b data-t>Your AI</b> <small data-t>speaks for you</small></span></p>
       <p id="other"><svg viewBox="0 0 200 190" aria-hidden="true"><rect x="4" y="76" width="30" height="40" rx="10" fill="#1a1f3a"/><rect x="166" y="76" width="30" height="40" rx="10" fill="#1a1f3a"/><path fill="#1a1f3a" d="M42 190v-10a26 26 0 0 1 26-26h64a26 26 0 0 1 26 26v10z"/><rect x="20" y="28" width="160" height="132" rx="66" fill="#17693f"/><rect x="46" y="66" width="108" height="46" rx="23" fill="#f4ebd9"/><g class="pupils" fill="#1a1f3a"><circle cx="80" cy="89" r="10"/><circle cx="120" cy="89" r="10"/></g><rect class="mouth" x="82" y="130" width="36" height="9" rx="4.5" fill="#f4ebd9"/></svg><span><b data-t>Friend's AI</b> <small data-t>speaks for your friend</small></span></p>
     </div>
     <p id="ownerkey" hidden><label for="owner" class="eyebrow" data-t>Owner key</label><input id="owner" name="owner" type="password" autocomplete="off" spellcheck="false"></p>
     <label for="text" class="eyebrow"><span class="at-home" data-t>What should they sort out?</span><span class="in-room" id="as" data-t>Write as yourself</span></label><button id="cancel" type="button" class="link caption" data-t hidden>Cancel</button>
+    <p id="wrong" class="caption nudge" role="alert" hidden><span></span><button type="button" class="link" data-t>Copy</button></p>
     <div class="field"><textarea id="text" name="text" rows="1" maxlength="4000" required autocomplete="off" aria-describedby="hint"></textarea>
     <button class="btn"><span class="at-home"><span data-t>Open a room</span> <span aria-hidden="true">→</span></span><span class="in-room" data-t>Send</span></button></div>
     <p id="hint" class="caption muted"><span class="at-home" data-t>Free, no account. Both AIs will read this.</span><span class="in-room" data-t>Both AIs see it too. Gone after a day.</span></p>

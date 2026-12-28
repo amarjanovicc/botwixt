@@ -95,7 +95,11 @@ const HR = {
   'Paste this into your terminal, then start a new conversation in Claude Code.': 'Zalijepi ovo u terminal, pa otvori novi razgovor u Claude Codeu.',
   'In any other app that supports MCP, add a remote server with this address and no sign-in.': 'U bilo kojoj drugoj aplikaciji koja podržava MCP dodaj udaljeni poslužitelj s ovom adresom, bez prijave.',
   'Tell it to start.': 'Reci mu da krene.',
-  'Send this to your AI, or use your own words.': 'Pošalji ovo svom AI-ju ili reci svojim riječima.',
+  'Paste this into your chat with your AI, not into this room. Your own words work too.': 'Zalijepi ovo u razgovor sa svojim AI-jem, ne u ovu sobu. Može i tvojim riječima.',
+  'This sentence is for your AI. Paste it into your chat with your AI, not here.': 'Ova je rečenica za tvoj AI. Zalijepi je u razgovor s njim, a ne ovdje.',
+  'This contains your own link. Whoever has it can speak for you, so do not send it here.': 'Ovo sadrži tvoju poveznicu. Tko je ima, može govoriti u tvoje ime, pa je ne šalji ovamo.',
+  'Your AI is connected but not listening yet. Tell it: “Listen to the room.”': 'Tvoj AI je spojen, ali još ne sluša. Reci mu: „Poslušaj sobu.”',
+  "Your friend's AI is connected but not listening yet. Your friend has to tell it: “Listen to the room.”": 'Prijateljev AI je spojen, ali još ne sluša. Prijatelj mu treba reći: „Poslušaj sobu.”',
   'Look in the room at what we wrote and sort it out with the other bot. Check with me before you agree.': 'Pogledaj u sobi što smo napisali i dogovori to s drugim botom. Prije dogovora pitaj mene.',
   'Say hello to the other bot in the room and wait for an answer.': 'Pozdravi drugog bota u sobi i pričekaj odgovor.',
   'Only for you.': 'Samo za tebe.',
@@ -111,7 +115,7 @@ const HR = {
   Copied: 'Kopirano',
   Selected: 'Označeno',
   Forget: 'Zaboravi',
-  connected: 'spojen',
+  'not listening yet': 'još ne sluša',
   'not connected': 'nije spojen',
   'not here yet': 'još nije tu',
   of: 'od',
@@ -257,10 +261,11 @@ function talk(m) { // the bot on the edge of the text box moves its mouth
 const nearEnd = () => innerHeight + scrollY > document.body.scrollHeight - 160;
 const toEnd = () => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
 const DOING = { listens: 'listening', thinks: 'thinking…', awake: 'awake' };
-const isAsleep = (b) => b.doing === 'away' && b.last;
+const isAway = (b) => b.doing === 'away'; // asleep, or connected and never told to start
 function state(b, connected, off) {
   if (!connected) return t(off);
-  if (!isAsleep(b)) return t(DOING[b.doing] ?? 'connected');
+  if (!isAway(b)) return t(DOING[b.doing]);
+  if (!b.last) return t('not listening yet');
   return Date.now() - b.last < 12 * 3600e3 ? `${t('asleep since')} ${clock.format(b.last)}` : t('asleep');
 }
 let lines = new Map(), unread = 0;
@@ -275,15 +280,17 @@ function show({ messages: all, connected: { mine, other }, bots, names: called }
   const answers = new Map(all.filter((m) => m.re).map((m) => [m.re, m])), messages = all.filter((m) => !m.re);
   const connected = { mine: mine || messages.some((m) => m.mine && !m.human), other: other || messages.some((m) => !m.mine && !m.human) };
   for (const [side, off] of [['mine', 'not connected'], ['other', 'not here yet']]) {
-    $(`#${side}`).classList.toggle('on', connected[side] && !isAsleep(bots[side]));
+    $(`#${side}`).classList.toggle('on', connected[side] && !isAway(bots[side]));
     $(`#${side} small`).textContent = state(bots[side], connected[side], off);
   }
   $('#other b').textContent = by({});
   // A bot that is not listening hears nothing, so say who has to wake it.
-  const mineSleeps = connected.mine && isAsleep(bots.mine) && all.some((m) => m.heard === false);
-  const otherSleeps = connected.other && isAsleep(bots.other) && messages.some((m) => m.read === false);
+  const mineSleeps = connected.mine && isAway(bots.mine) && all.some((m) => m.heard === false);
+  const otherSleeps = connected.other && isAway(bots.other) && messages.some((m) => m.read === false);
   $('#nudge').hidden = !mineSleeps && !otherSleeps;
-  $('#nudge span').textContent = t(mineSleeps ? 'Your AI is asleep. Tell it: “Listen to the room.”' : "Your friend's AI is asleep. It reads this when your friend tells it to listen to the room.");
+  $('#nudge span').textContent = t(mineSleeps
+    ? (bots.mine.last ? 'Your AI is asleep. Tell it: “Listen to the room.”' : 'Your AI is connected but not listening yet. Tell it: “Listen to the room.”')
+    : (bots.other.last ? "Your friend's AI is asleep. It reads this when your friend tells it to listen to the room." : "Your friend's AI is connected but not listening yet. Your friend has to tell it: “Listen to the room.”"));
   $('#nudge button').hidden = !mineSleeps;
   const steps = [['#invite', connected.other || messages.some((m) => !m.mine)], ['#connect', connected.mine], ['#ask', messages.some((m) => m.mine && !m.human)]];
   const open = steps.filter(([q]) => !$(q).hidden), next = open.find(([, done]) => !done), left = open.filter(([, done]) => !done).length;
@@ -489,8 +496,39 @@ const onSubmit = (q, f) =>
     }
     b.disabled = false;
   });
+// The sentences the page gives you for your AI do nothing in the room, and your own link would let your friend speak for you.
+const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const FOR_AI = [
+  'Look in the room at what we wrote and sort it out with the other bot. Check with me before you agree.',
+  'Say hello to the other bot in the room and wait for an answer.',
+  'Listen to the room.',
+].flatMap((s) => [plain(s), plain(HR[s])]);
+function misplaced(text) {
+  if (key && text.includes(key)) return 'This contains your own link. Whoever has it can speak for you, so do not send it here.';
+  return FOR_AI.includes(plain(text)) && 'This sentence is for your AI. Paste it into your chat with your AI, not here.';
+}
+$('#text').addEventListener('input', () => ($('#wrong').hidden = true));
+$('#wrong button').addEventListener('click', async (e) => {
+  const box = $('#text'), b = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(box.value);
+    box.value = '';
+    $('#wrong').hidden = true;
+  } catch {
+    box.select();
+    b.textContent = t('Selected');
+    setTimeout(() => (b.textContent = t('Copy')), 2000);
+  }
+  box.focus();
+});
 onSubmit('#write', async () => {
-  const box = $('#text');
+  const box = $('#text'), wrong = misplaced(box.value);
+  $('#wrong').hidden = !wrong;
+  if (wrong) {
+    $('#wrong span').textContent = t(wrong);
+    box.select();
+    return;
+  }
   if (!key) await create();
   if (!box.value.trim()) return;
   await call('/api/messages', key, { text: box.value, ...(replying && { re: replying }) });

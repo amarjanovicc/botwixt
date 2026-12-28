@@ -45,6 +45,9 @@ async function conversation(name, open) {
   assert.equal((await rpc(A, 'nope')).error.code, -32601);
   assert.deepEqual((await page(A)).connected, { mine: true, other: false });
   assert.deepEqual((await page(B)).connected, { mine: false, other: true });
+  assert.deepEqual((await page(B)).bots.other, { doing: 'away', last: null }); // connected, but nobody told it to start
+  assert.match(await tool(A, 'read'), /empty/);
+  assert.equal((await page(B)).bots.other.doing, 'awake');
   assert.equal((await fetch(`${origin}/mcp/${A}`)).status, 405);
   assert.equal((await fetch(`${origin}/mcp/${A}`, { method: 'POST', body: '{' })).status, 400);
 
