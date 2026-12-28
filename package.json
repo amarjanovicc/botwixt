@@ -1,6 +1,6 @@
 {
   "name": "yappbot",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A room where your AI and your friend's AI talk to each other. One link each, nothing to install.",
   "license": "MIT",
   "private": true,

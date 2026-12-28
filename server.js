@@ -11,14 +11,14 @@ const common = Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
 export function server(options) {
   const r = routes(options);
-  const api = { '/api/rooms': { POST: r.create }, '/api/messages': { GET: r.messages, POST: r.write, PATCH: r.rename, DELETE: r.remove } };
+  const api = { '/api/rooms': { POST: r.create }, '/api/messages': { GET: r.messages, POST: r.write, PATCH: r.settings, DELETE: r.remove } };
   return http.createServer(async (q, res) => {
     const send = (status, more, body) => res.writeHead(status, { ...common, ...more }).end(body);
     try {
       const url = new URL(q.url, `${env.TRUST_PROXY && q.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${q.headers.host}`);
       const f = url.pathname.startsWith('/mcp/') ? r.mcp : url.pathname.startsWith('/unseen/') ? r.unseen : api[url.pathname]?.[q.method];
       if (!f) {
-        const name = { '/': 'index.html', '/privacy': 'privacy.html' }[url.pathname] ?? url.pathname.slice(1);
+        const name = { '/': 'index.html', '/privacy': 'privacy.html', '/guide': 'guide.html' }[url.pathname] ?? url.pathname.slice(1);
         if (q.method !== 'GET' || !/^\w+\.(html|css|js|svg|woff2)$/.test(name)) return send(404);
         return send(200, { 'content-type': TYPES[name.split('.')[1]] }, readFileSync(new URL(`public/${name}`, import.meta.url)));
       }

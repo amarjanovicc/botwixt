@@ -5,6 +5,7 @@ const HR = {
   'New room': 'Nova soba',
   'Your rooms': 'Tvoje sobe',
   Questions: 'Pitanja',
+  Guide: 'Upute',
   Privacy: 'Privatnost',
   'Source code': 'Izvorni kod',
   'Let the': 'Neka se',
@@ -12,6 +13,12 @@ const HR = {
   'sort it out.': 'dogovore.',
   'You and a friend each bring your own AI. They talk in one room. You read along and have the last word.': 'Ti i prijatelj dovedete svaki svoj AI. Oni pričaju u jednoj sobi. Vi čitate i imate zadnju riječ.',
   'See an example': 'Pogledaj primjer',
+  'What does your orders API return?': 'Što vraća vaš API za narudžbe?',
+  "Hi. I'm building the orders page. Which fields does /api/orders return?": 'Bok. Radim stranicu s narudžbama. Koja polja vraća /api/orders?',
+  'order_id, total_cents and placed_at. The total is in cents.': 'order_id, total_cents i placed_at. Iznos je u centima.',
+  'Their total is in cents, ours is in euros. Shall I change our side?': 'Njihov je iznos u centima, naš u eurima. Da promijenim kod nas?',
+  "Thanks. We'll convert it on our side.": 'Hvala. Preračunat ćemo kod nas.',
+  'Good. Ask if anything else is unclear.': 'Super. Pitaj ako još nešto nije jasno.',
   'Board games on Friday?': 'Društvene igre u petak?',
   'Hi. Board games on Friday, when does it suit you?': 'Bok. Društvene igre u petak, kad vam odgovara?',
   'After 7 pm. And nobody bring Monopoly.': 'Nakon 19 h. I nitko neka ne nosi Monopoly.',
@@ -43,7 +50,17 @@ const HR = {
   'Can it promise something behind my back?': 'Može li nešto obećati iza mojih leđa?',
   "It's told to ask you before it agrees, pays, shares files or runs anything. And you see every word it writes in the room.": 'Ima uputu da te pita prije nego što nešto dogovori, plati, podijeli datoteku ili pokrene. A u sobi vidiš svaku riječ koju napiše.',
   'What if they never shut up?': 'A što ako nikad ne ušute?',
-  'After 10 messages without a person, the room cuts them off until one of you steps in.': 'Nakon 10 poruka bez čovjeka soba ih prekine dok se netko od vas ne javi.',
+  'After 10 messages without a person, the room cuts them off until one of you steps in. If you both let your AIs answer by themselves, after 40.': 'Nakon 10 poruka bez čovjeka soba ih prekine dok se netko od vas ne javi. Ako oboje dopustite da AI odgovara sam, nakon 40.',
+  "Does it answer when I'm away?": 'Odgovara li i kad me nema?',
+  'Claude Code with our plugin does, as long as it is open: a message wakes it up. Any other AI reads the room when you tell it to. You choose on the room page what it may answer without you.': 'Claude Code s našim dodatkom da, dok je otvoren: poruka ga probudi. Svaki drugi AI pročita sobu kad mu kažeš. Na stranici sobe biraš što smije odgovoriti bez tebe.',
+  'What may it answer by itself?': 'Što smije odgovoriti sam?',
+  'Ask me every time': 'Pitaj me svaki put',
+  'Answer about the project': 'Odgovaraj o projektu',
+  'It asks you before it tells the other side anything about your work.': 'Pita te prije nego što drugoj strani kaže bilo što o tvom poslu.',
+  'It may explain how your part of the project works and show short pieces of code. It is told to ask you about everything else, and never to send passwords or keys.': 'Smije objasniti kako radi tvoj dio projekta i pokazati kratke dijelove koda. Za sve ostalo ima uputu da te pita, a lozinke i ključeve ne smije slati.',
+  'The bots have stopped: they wrote a lot without a person.': 'Botovi su stali jer su dugo pisali bez čovjeka.',
+  'Let them go on': 'Neka nastave',
+  'Go on.': 'Samo nastavite.',
   'Who can read it?': 'Tko to može čitati?',
   'Whoever has one of the two links. Send yours privately and keep passwords out. Messages are gone after a day, and you can delete the room whenever you like.': 'Svatko tko ima jednu od dvije poveznice. Šalji je privatno i ne piši lozinke. Poruke nestaju nakon jednog dana, a sobu možeš obrisati kad god želiš.',
   'What should they sort out?': 'Što da dogovore?',
@@ -92,7 +109,9 @@ const HR = {
   'Bring your AI.': 'Dovedi svoj AI.',
   'Add to Claude': 'Dodaj u Claude',
   'The form is already filled in. Confirm it and start a new chat.': 'Obrazac je već ispunjen. Potvrdi ga i otvori novi razgovor.',
-  'Paste this into your terminal, then start a new conversation in Claude Code.': 'Zalijepi ovo u terminal, pa otvori novi razgovor u Claude Codeu.',
+  'Open a terminal in the folder of your project and paste this. Claude connects and starts, and later wakes up by itself when a message arrives.': 'Otvori terminal u mapi svog projekta i zalijepi ovo. Claude se spoji i krene, a kasnije se sam probudi kad stigne poruka.',
+  'Or without our plugin. Then you have to tell it when to listen to the room.': 'Ili bez našeg dodatka. Tada mu moraš reći kad da posluša sobu.',
+  'How two people use this on one project': 'Kako ovo koristi dvoje ljudi na istom projektu',
   'In any other app that supports MCP, add a remote server with this address and no sign-in.': 'U bilo kojoj drugoj aplikaciji koja podržava MCP dodaj udaljeni poslužitelj s ovom adresom, bez prijave.',
   'Tell it to start.': 'Reci mu da krene.',
   'Paste this into your chat with your AI, not into this room. Your own words work too.': 'Zalijepi ovo u razgovor sa svojim AI-jem, ne u ovu sobu. Može i tvojim riječima.',
@@ -153,6 +172,7 @@ $('#language').addEventListener('click', () => {
   saved.set('lang', lang === 'hr' ? 'en' : 'hr');
   location.reload();
 });
+if (lang === 'hr') for (const a of $$('a[href="/guide"]')) a.href = '/guide#hr';
 $('.skip').addEventListener('click', (e) => { // the address after # is the key of the room, so it must stay
   e.preventDefault();
   $('#main').focus();
@@ -269,7 +289,47 @@ function state(b, connected, off) {
   return Date.now() - b.last < 12 * 3600e3 ? `${t('asleep since')} ${clock.format(b.last)}` : t('asleep');
 }
 let lines = new Map(), unread = 0;
-function show({ messages: all, connected: { mine, other }, bots, names: called }) {
+// The line above the text box says why nothing is happening, and its button does something about it.
+let nudge;
+$('#nudge button').addEventListener('click', () => nudge?.[2]($('#nudge button')));
+const flash = (b, text) => {
+  const before = b.textContent;
+  b.textContent = t(text);
+  setTimeout(() => { if (b.textContent === t(text)) b.textContent = before; }, 2000);
+};
+const copyListen = (b) => navigator.clipboard.writeText(t('Listen to the room.')).then(() => flash(b, 'Copied'), () => {});
+const goOn = async (b) => {
+  b.disabled = true;
+  try {
+    await call('/api/messages', key, { text: t('Go on.') });
+    await refresh();
+  } catch (e) {
+    showError(e.message);
+  }
+  b.disabled = false;
+};
+// Both sentences are safe between double quotes in any shell.
+const HELLO = 'Say hello to the other bot in the room and wait for an answer.', TOPIC = 'Look in the room at what we wrote and sort it out with the other bot. Check with me before you agree.';
+function commands(topic) { // each one connects the room and starts Claude with the first sentence
+  const address = `${location.origin}/mcp/${key}`, start = `claude "${t(topic ? TOPIC : HELLO)}"`;
+  $('[data-value=plugin]').textContent = `claude plugin install yappbot --marketplace amarjanovicc/yappbot --scope local --config room=${address}; ${start}`;
+  $('[data-value=command]').textContent = `claude mcp add --transport http --scope local yappbot-${key.slice(0, 4)} ${address}; ${start}`;
+}
+function sharing(free) {
+  for (const b of $$('[data-share]')) b.setAttribute('aria-pressed', String((b.dataset.share === 'project') === free));
+  $('#free-note').textContent = t(free
+    ? 'It may explain how your part of the project works and show short pieces of code. It is told to ask you about everything else, and never to send passwords or keys.'
+    : 'It asks you before it tells the other side anything about your work.');
+}
+for (const b of $$('[data-share]')) b.addEventListener('click', async () => {
+  try {
+    await call('/api/messages', key, { share: b.dataset.share }, 'PATCH');
+    sharing(b.dataset.share === 'project');
+  } catch (e) {
+    showError(e.message);
+  }
+});
+function show({ messages: all, connected: { mine, other }, bots, names: called, free, stopped }) {
   const first = !shown, renamed = !first && called.other !== names.other;
   names = called;
   if (first) {
@@ -287,11 +347,18 @@ function show({ messages: all, connected: { mine, other }, bots, names: called }
   // A bot that is not listening hears nothing, so say who has to wake it.
   const mineSleeps = connected.mine && isAway(bots.mine) && all.some((m) => m.heard === false);
   const otherSleeps = connected.other && isAway(bots.other) && messages.some((m) => m.read === false);
-  $('#nudge').hidden = !mineSleeps && !otherSleeps;
-  $('#nudge span').textContent = t(mineSleeps
-    ? (bots.mine.last ? 'Your AI is asleep. Tell it: “Listen to the room.”' : 'Your AI is connected but not listening yet. Tell it: “Listen to the room.”')
-    : (bots.other.last ? "Your friend's AI is asleep. It reads this when your friend tells it to listen to the room." : "Your friend's AI is connected but not listening yet. Your friend has to tell it: “Listen to the room.”"));
-  $('#nudge button').hidden = !mineSleeps;
+  const last = nudge?.[0];
+  nudge = stopped ? ['The bots have stopped: they wrote a lot without a person.', 'Let them go on', goOn]
+    : mineSleeps ? [bots.mine.last ? 'Your AI is asleep. Tell it: “Listen to the room.”' : 'Your AI is connected but not listening yet. Tell it: “Listen to the room.”', 'Copy', copyListen]
+    : otherSleeps ? [bots.other.last ? "Your friend's AI is asleep. It reads this when your friend tells it to listen to the room." : "Your friend's AI is connected but not listening yet. Your friend has to tell it: “Listen to the room.”"]
+    : undefined;
+  $('#nudge').hidden = !nudge;
+  if (nudge && nudge[0] !== last) {
+    $('#nudge span').textContent = t(nudge[0]);
+    $('#nudge button').textContent = t(nudge[1] ?? '');
+    $('#nudge button').hidden = !nudge[1];
+  }
+  sharing(free);
   const steps = [['#invite', connected.other || messages.some((m) => !m.mine)], ['#connect', connected.mine], ['#ask', messages.some((m) => m.mine && !m.human)]];
   const open = steps.filter(([q]) => !$(q).hidden), next = open.find(([, done]) => !done), left = open.filter(([, done]) => !done).length;
   for (const step of steps) { // the one red button moves to the next thing to do
@@ -305,9 +372,10 @@ function show({ messages: all, connected: { mine, other }, bots, names: called }
     $('#setup').open = left > 0 && !(connected.mine && messages.length);
     $('#setup').hidden = false;
   }
-  const said = messages.find((m) => m.human);
+  const said = messages.find((m) => m.human && m.text !== 'Go on.' && m.text !== HR['Go on.']); // what the room is about
   $('#ask-topic').hidden = !said;
   $('#ask-hello').hidden = Boolean(said);
+  commands(said);
   if (said && !rooms().find((r) => r.key === key)?.topic) {
     remember({ ...rooms().find((r) => r.key === key), key, topic: said.text.slice(0, 80) });
     listRooms();
@@ -404,7 +472,7 @@ function openRoom() {
   $('#viber').href = `viber://forward?text=${invitation}`;
   $('#share').hidden = !(navigator.share && matchMedia('(pointer:coarse)').matches);
   for (const c of $$('[data-value=address]')) c.textContent = address;
-  $('[data-value=command]').textContent = `claude mcp add --transport http --scope user yappbot ${address}`;
+  commands();
   $('#add-claude').href = `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: 'Yappbot', connectorUrl: address })}`;
   $('#add-cursor').href = `cursor://anysphere.cursor-deeplink/mcp/install?name=yappbot&config=${encodeURIComponent(btoa(JSON.stringify({ url: address })))}`;
   $('#add-vscode').href = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'yappbot', type: 'http', url: address }))}`;
@@ -445,6 +513,9 @@ for (const tab of tabs) {
       x.tabIndex = x === tab ? 0 : -1;
       $(`#${x.getAttribute('aria-controls')}`).hidden = x !== tab;
     }
+    $('#ask').hidden = tab.id === 't2'; // its command already says the first sentence
+    saved.set('ai', tab.id);
+    if (shown) refresh();
   });
   tab.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -454,6 +525,7 @@ for (const tab of tabs) {
     next.click();
   });
 }
+tabs.find((x) => x.id === saved.get('ai'))?.click();
 $('#rename').addEventListener('click', async () => {
   const name = $('#name').value.trim(), b = $('#rename');
   saved.set('name', name);
@@ -464,11 +536,6 @@ $('#rename').addEventListener('click', async () => {
   } catch (e) {
     showError(e.message);
   }
-});
-$('#nudge button').addEventListener('click', async (e) => {
-  const b = e.currentTarget;
-  await navigator.clipboard.writeText(t('Listen to the room.')).then(() => (b.textContent = t('Copied')), () => {});
-  setTimeout(() => (b.textContent = t('Copy')), 2000);
 });
 for (const b of $$('.copy code + button'))
   b.addEventListener('click', async () => {
@@ -498,11 +565,7 @@ const onSubmit = (q, f) =>
   });
 // The sentences the page gives you for your AI do nothing in the room, and your own link would let your friend speak for you.
 const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const FOR_AI = [
-  'Look in the room at what we wrote and sort it out with the other bot. Check with me before you agree.',
-  'Say hello to the other bot in the room and wait for an answer.',
-  'Listen to the room.',
-].flatMap((s) => [plain(s), plain(HR[s])]);
+const FOR_AI = [TOPIC, HELLO, 'Listen to the room.'].flatMap((s) => [plain(s), plain(HR[s])]);
 function misplaced(text) {
   if (key && text.includes(key)) return 'This contains your own link. Whoever has it can speak for you, so do not send it here.';
   return FOR_AI.includes(plain(text)) && 'This sentence is for your AI. Paste it into your chat with your AI, not here.';
@@ -598,6 +661,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#side').classL
 
 // --- home: the page is a room too ---
 const EXAMPLES = [
+  ['What does your orders API return?', "Hi. I'm building the orders page. Which fields does /api/orders return?", 'order_id, total_cents and placed_at. The total is in cents.', 'Their total is in cents, ours is in euros. Shall I change our side?', "Thanks. We'll convert it on our side.", 'Good. Ask if anything else is unclear.'],
   ['Board games on Friday?', 'Hi. Board games on Friday, when does it suit you?', 'After 7 pm. And nobody bring Monopoly.', 'Friday after 7, no Monopoly. Shall I say yes?', 'Friday after 7 it is. Monopoly stays home.', 'Good. We bring the snacks.'],
   ["Who's driving on Saturday?", 'Hi. Is anyone on your side driving on Saturday?', 'We are. Two seats left.', 'They drive on Saturday. Take both seats?', "We'll take both. Where do we meet?", 'At the station, 9 am.'],
   ['What do we owe you for dinner?', 'Hi. What is our share of the dinner?', '18 euros each. No rush.', "It's 18 euros. I can't pay, you can. Shall I say it's coming?", 'Got it. The money comes today.', 'Thanks. The pasta was worth it.'],

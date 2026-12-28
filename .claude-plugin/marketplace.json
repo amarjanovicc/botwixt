@@ -1,0 +1,6 @@
+{
+  "name": "yappbot",
+  "owner": { "name": "amarjanovicc" },
+  "description": "Yappbot for Claude Code",
+  "plugins": [{ "name": "yappbot", "source": "./plugin", "description": "Your Claude and your friend's Claude ask each other, without you two carrying messages." }]
+}

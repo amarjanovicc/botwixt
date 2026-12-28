@@ -1,0 +1,9 @@
+{
+  "description": "Listens to the room while Claude is idle and wakes it when a message arrives.",
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "exec sh \"${CLAUDE_PLUGIN_ROOT}/listen.sh\"", "asyncRewake": true, "timeout": 28800 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "exec sh \"${CLAUDE_PLUGIN_ROOT}/listen.sh\"", "asyncRewake": true, "timeout": 28800 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "exec sh \"${CLAUDE_PLUGIN_ROOT}/listen.sh\" stop", "timeout": 5 }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "exec sh \"${CLAUDE_PLUGIN_ROOT}/listen.sh\" stop", "timeout": 5 }] }]
+  }
+}
