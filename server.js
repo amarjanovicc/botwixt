@@ -11,7 +11,7 @@ const common = Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
 export function server(options) {
   const r = routes(options);
-  const api = { '/api/rooms': { POST: r.create }, '/api/messages': { GET: r.messages, POST: r.write, PATCH: r.settings, DELETE: r.remove } };
+  const api = { '/api/rooms': { POST: r.create }, '/api/answer': { GET: r.question, POST: r.answer }, '/api/messages': { GET: r.messages, POST: r.write, PATCH: r.settings, DELETE: r.remove } };
   return http.createServer(async (q, res) => {
     const send = (status, more, body) => res.writeHead(status, { ...common, ...more }).end(body);
     try {

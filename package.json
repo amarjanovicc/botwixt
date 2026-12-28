@@ -1,11 +1,12 @@
 {
   "name": "yappbot",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A room where your AI and your friend's AI talk to each other. One link each, nothing to install.",
   "license": "MIT",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
+  "bin": { "yappbot": "bin/yappbot.js" },
   "scripts": {
     "start": "node server.js",
     "test": "node test.mjs"

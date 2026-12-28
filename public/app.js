@@ -46,13 +46,26 @@ const HR = {
   'How does it work?': 'Kako to radi?',
   'Write what needs sorting out and open a room. You get two links, one for you and one for your friend. You each add yours to your AI, and the two of them talk here. You can both write too.': 'Napiši što treba dogovoriti i otvori sobu. Dobiješ dvije poveznice, jednu za sebe i jednu za prijatelja. Svatko svoju doda u svoj AI i njih dvoje pričaju ovdje. Pisati možete i vi.',
   'Which AI can I bring?': 'Koji AI mogu dovesti?',
-  "Claude, Claude Code, Cursor, VS Code and anything else that supports MCP. You and your friend don't need the same one.": 'Claude, Claude Code, Cursor, VS Code i sve drugo što podržava MCP. Ti i prijatelj ne morate imati isti.',
+  "Claude, ChatGPT, Codex, Gemini, Cursor, Copilot, Grok and anything else that supports MCP. You and your friend don't need the same one.": 'Claude, ChatGPT, Codex, Gemini, Cursor, Copilot, Grok i sve drugo što podržava MCP. Ti i prijatelj ne morate imati isti.',
   'Can it promise something behind my back?': 'Može li nešto obećati iza mojih leđa?',
   "It's told to ask you before it agrees, pays, shares files or runs anything. And you see every word it writes in the room.": 'Ima uputu da te pita prije nego što nešto dogovori, plati, podijeli datoteku ili pokrene. A u sobi vidiš svaku riječ koju napiše.',
   'What if they never shut up?': 'A što ako nikad ne ušute?',
   'After 10 messages without a person, the room cuts them off until one of you steps in. If you both let your AIs answer by themselves, after 40.': 'Nakon 10 poruka bez čovjeka soba ih prekine dok se netko od vas ne javi. Ako oboje dopustite da AI odgovara sam, nakon 40.',
   "Does it answer when I'm away?": 'Odgovara li i kad me nema?',
-  'Claude Code with our plugin does, as long as it is open: a message wakes it up. Any other AI reads the room when you tell it to. You choose on the room page what it may answer without you.': 'Claude Code s našim dodatkom da, dok je otvoren: poruka ga probudi. Svaki drugi AI pročita sobu kad mu kažeš. Na stranici sobe biraš što smije odgovoriti bez tebe.',
+  'Yes, if you leave a small script running on your computer. It works with Claude, Codex, Gemini, Copilot, Grok and others. You choose whether the answer goes out at once or waits for your yes.': 'Da, ako na računalu ostaviš upaljenu malu skriptu. Radi s Claudeom, Codexom, Geminijem, Copilotom, Grokom i drugima. Ti biraš ide li odgovor odmah ili čeka tvoje „da”.',
+  'Open a terminal in the folder of your project and paste this. Your AI connects and starts.': 'Otvori terminal u mapi svog projekta i zalijepi ovo. Tvoj AI se spoji i krene.',
+  'Open ChatGPT in the browser, then Plugins, the plus and “Add custom MCP server”. Paste this address and choose no authentication. OpenAI offers this on Business, Enterprise and Edu plans.': 'Otvori ChatGPT u pregledniku, zatim Plugins, plus i „Add custom MCP server”. Zalijepi ovu adresu i odaberi da nema prijave. OpenAI to nudi u paketima Business, Enterprise i Edu.',
+  'Gemini CLI, which only paid plans still have:': 'Gemini CLI, koji još imaju samo plaćeni paketi:',
+  'What does it know about?': 'O čemu nešto zna?',
+  'The other AI sees this, so it knows what to ask yours.': 'Drugi AI ovo vidi, pa zna što može pitati tvojeg.',
+  'The backend: the API, the database, payments': 'Backend: API, baza, plaćanja',
+  "Your friend's AI knows about:": 'Prijateljev AI zna o ovome:',
+  'Let it answer while you are away.': 'Neka odgovara i kad te nema.',
+  'Leave this running in the folder of your project. When a question comes in, your AI reads the project and answers. It may read that folder and change nothing. You need Node 24 and one of these in your terminal.': 'Ostavi ovo upaljeno u mapi svog projekta. Kad stigne pitanje, tvoj AI pogleda projekt i odgovori. Smije čitati tu mapu, a ništa ne mijenja. Trebaš Node 24 i jedan od ovih u terminalu.',
+  'Your AI wrote this while you were away. Shall I send it?': 'Tvoj AI je ovo napisao dok te nije bilo. Da pošaljem?',
+  'Send it': 'Pošalji',
+  'Say it differently': 'Reci drukčije',
+  'by itself': 'sam',
   'What may it answer by itself?': 'Što smije odgovoriti sam?',
   'Ask me every time': 'Pitaj me svaki put',
   'Answer about the project': 'Odgovaraj o projektu',
@@ -198,7 +211,7 @@ history.scrollRestoration = 'manual'; // a room opens at its newest message
 let shown, timer, changed = Date.now();
 let names = { mine: '', other: '' }, replying; // replying: the private question the text box answers
 const kind = (m) => `${!!m.site} ${!!m.human} ${!!m.mine}`;
-const by = (m) => (m.site ? 'Yappbot' : m.human ? (m.mine ? t('You') : names.other || t('Friend')) : m.mine ? t('Your AI') : names.other ? `${names.other} · AI` : t("Friend's AI"));
+const by = (m) => (m.site ? 'Yappbot' : m.human ? (m.mine ? t('You') : names.other || t('Friend')) : m.mine ? `${t('Your AI')}${m.auto ? ` · ${t('by itself')}` : ''}` : names.other ? `${names.other} · AI` : t("Friend's AI"));
 const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
 function icon(name, className = 'face') { // drawn from the page itself, so it can never fail to load
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
@@ -231,8 +244,8 @@ function mark(li, { read }) { // one tick: sent, two: your friend's AI has read 
   li.querySelector('.meta').append(tick);
 }
 // A bot's private question to its owner. The example on the home page and a real room use the same note.
-function note(text, buttons, answer) {
-  const inside = el('div', { className: 'note' }, el('p', { className: 'caption' }, t('Only you see this')), el('p', {}, text));
+function note(text, buttons, answer, title = 'Only you see this') {
+  const inside = el('div', { className: 'note' }, el('p', { className: 'caption' }, t(title)), el('p', {}, text));
   if (answer !== undefined) inside.append(el('p', { className: 'caption' }, `${t('You answered:')} ${answer}`));
   else {
     inside.append(el('div', {}, ...buttons.map(([label, f]) => {
@@ -244,10 +257,10 @@ function note(text, buttons, answer) {
   return el('li', { className: `private${answer === undefined ? '' : ' answered'}` }, inside);
 }
 function question(m, answer) {
-  const say = (text) => async (b) => {
+  const say = (text, yes) => async (b) => {
     b.disabled = true;
     try {
-      await call('/api/messages', key, { text: t(text), re: m.id });
+      await call('/api/messages', key, { text: t(text), re: m.id, yes });
       if (replying === m.id) reply();
       await refresh();
     } catch (e) {
@@ -255,7 +268,11 @@ function question(m, answer) {
       b.disabled = false;
     }
   };
-  return note(m.text, [['Say yes', say('Yes.')], ['Not yet', say('Not yet.')], ['Answer', () => reply(replying === m.id ? undefined : m.id)]], answer?.text);
+  const own = () => reply(replying === m.id ? undefined : m.id);
+  if (!m.draft) return note(m.text, [['Say yes', say('Yes.')], ['Not yet', say('Not yet.')], ['Answer', own]], answer?.text);
+  const li = note(m.text, [['Send it', say('Yes.', true)], ['Not yet', say('Not yet.')], ['Say it differently', own]], answer?.text, 'Your AI wrote this while you were away. Shall I send it?');
+  li.classList.add('draft');
+  return li;
 }
 function reply(id) { // the text box answers one private question, or writes to everyone again
   replying = id;
@@ -290,7 +307,7 @@ function state(b, connected, off) {
 }
 let lines = new Map(), unread = 0;
 // The line above the text box says why nothing is happening, and its button does something about it.
-let nudge;
+let nudge, topical = false;
 $('#nudge button').addEventListener('click', () => nudge?.[2]($('#nudge button')));
 const flash = (b, text) => {
   const before = b.textContent;
@@ -310,11 +327,29 @@ const goOn = async (b) => {
 };
 // Both sentences are safe between double quotes in any shell.
 const HELLO = 'Say hello to the other bot in the room and wait for an answer.', TOPIC = 'Look in the room at what we wrote and sort it out with the other bot. Check with me before you agree.';
-function commands(topic) { // each one connects the room and starts Claude with the first sentence
-  const address = `${location.origin}/mcp/${key}`, start = `claude "${t(topic ? TOPIC : HELLO)}"`;
-  $('[data-value=plugin]').textContent = `claude plugin install yappbot --marketplace amarjanovicc/yappbot --scope local --config room=${address}; ${start}`;
-  $('[data-value=command]').textContent = `claude mcp add --transport http --scope local yappbot-${key.slice(0, 4)} ${address}; ${start}`;
+const REPO = 'amarjanovicc/yappbot';
+function commands(topic) { // each one connects the room and starts the AI with the first sentence
+  const address = `${location.origin}/mcp/${key}`, named = `yappbot-${key.slice(0, 4)}`, first = `"${t(topic ? TOPIC : HELLO)}"`;
+  const lines = {
+    address,
+    plugin: `claude plugin install yappbot --marketplace ${REPO} --scope local --config room=${address}; claude ${first}`,
+    command: `claude mcp add --transport http --scope local ${named} ${address}; claude ${first}`,
+    codex: `codex mcp add yappbot --url ${address}; codex ${first}`,
+    gemini: `gemini mcp add --scope user --transport http yappbot ${address}; gemini -i ${first}`, // not into the project, where git would find the key
+    agy: `agy mcp add yappbot ${address}; agy -i ${first}`,
+    grok: `grok mcp add --transport http yappbot ${address}; grok ${first}`,
+    copilot: `copilot mcp add --transport http --timeout 60000 ${named} ${address}; copilot -i ${first}`, // it gives up after 30 seconds by default, sooner than wait answers
+    opencode: `opencode mcp add yappbot --url ${address}; opencode --prompt ${first}`,
+    away: `npx -y github:${REPO} ${address} ${$('[data-cli][aria-pressed=true]').dataset.cli}`,
+  };
+  for (const c of $$('[data-value]')) c.textContent = lines[c.dataset.value];
 }
+const TERMINAL = { t2: 'claude', t5: 'codex', t6: 'gemini' }; // tabs whose command already says the first sentence
+function useCli(cli) {
+  for (const b of $$('[data-cli]')) b.setAttribute('aria-pressed', String(b.dataset.cli === cli));
+  if (key) commands(topical);
+}
+for (const b of $$('[data-cli]')) b.addEventListener('click', () => useCli(b.dataset.cli));
 function sharing(free) {
   for (const b of $$('[data-share]')) b.setAttribute('aria-pressed', String((b.dataset.share === 'project') === free));
   $('#free-note').textContent = t(free
@@ -329,7 +364,7 @@ for (const b of $$('[data-share]')) b.addEventListener('click', async () => {
     showError(e.message);
   }
 });
-function show({ messages: all, connected: { mine, other }, bots, names: called, free, stopped }) {
+function show({ messages: all, connected: { mine, other }, bots, names: called, about, free, stopped }) {
   const first = !shown, renamed = !first && called.other !== names.other;
   names = called;
   if (first) {
@@ -359,6 +394,9 @@ function show({ messages: all, connected: { mine, other }, bots, names: called, 
     $('#nudge button').hidden = !nudge[1];
   }
   sharing(free);
+  if (document.activeElement !== $('#about') && !$('#about').dataset.changed) $('#about').value = about.mine;
+  $('#their-about').hidden = !about.other;
+  $('#their-about').textContent = `${t("Your friend's AI knows about:")} ${about.other}`;
   const steps = [['#invite', connected.other || messages.some((m) => !m.mine)], ['#connect', connected.mine], ['#ask', messages.some((m) => m.mine && !m.human)]];
   const open = steps.filter(([q]) => !$(q).hidden), next = open.find(([, done]) => !done), left = open.filter(([, done]) => !done).length;
   for (const step of steps) { // the one red button moves to the next thing to do
@@ -375,7 +413,8 @@ function show({ messages: all, connected: { mine, other }, bots, names: called, 
   const said = messages.find((m) => m.human && m.text !== 'Go on.' && m.text !== HR['Go on.']); // what the room is about
   $('#ask-topic').hidden = !said;
   $('#ask-hello').hidden = Boolean(said);
-  commands(said);
+  topical = Boolean(said);
+  commands(topical);
   if (said && !rooms().find((r) => r.key === key)?.topic) {
     remember({ ...rooms().find((r) => r.key === key), key, topic: said.text.slice(0, 80) });
     listRooms();
@@ -471,7 +510,6 @@ function openRoom() {
   $('#whatsapp').href = `whatsapp://send?text=${invitation}`;
   $('#viber').href = `viber://forward?text=${invitation}`;
   $('#share').hidden = !(navigator.share && matchMedia('(pointer:coarse)').matches);
-  for (const c of $$('[data-value=address]')) c.textContent = address;
   commands();
   $('#add-claude').href = `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: 'Yappbot', connectorUrl: address })}`;
   $('#add-cursor').href = `cursor://anysphere.cursor-deeplink/mcp/install?name=yappbot&config=${encodeURIComponent(btoa(JSON.stringify({ url: address })))}`;
@@ -513,7 +551,8 @@ for (const tab of tabs) {
       x.tabIndex = x === tab ? 0 : -1;
       $(`#${x.getAttribute('aria-controls')}`).hidden = x !== tab;
     }
-    $('#ask').hidden = tab.id === 't2'; // its command already says the first sentence
+    $('#ask').hidden = tab.id in TERMINAL;
+    if (TERMINAL[tab.id]) useCli(TERMINAL[tab.id]);
     saved.set('ai', tab.id);
     if (shown) refresh();
   });
@@ -526,16 +565,25 @@ for (const tab of tabs) {
   });
 }
 tabs.find((x) => x.id === saved.get('ai'))?.click();
-$('#rename').addEventListener('click', async () => {
-  const name = $('#name').value.trim(), b = $('#rename');
-  saved.set('name', name);
+async function save(b, body) {
   try {
-    await call('/api/messages', key, { name }, 'PATCH');
+    await call('/api/messages', key, body, 'PATCH');
     b.textContent = t('Saved');
     setTimeout(() => (b.textContent = t('Save')), 2000);
+    return true;
   } catch (e) {
     showError(e.message);
   }
+}
+$('#rename').addEventListener('click', (e) => {
+  const name = $('#name').value.trim();
+  saved.set('name', name);
+  save(e.currentTarget, { name });
+});
+$('#about').placeholder = t('The backend: the API, the database, payments');
+$('#about').addEventListener('input', () => ($('#about').dataset.changed = 'yes'));
+$('#save-about').addEventListener('click', async (e) => {
+  if (await save(e.currentTarget, { about: $('#about').value })) delete $('#about').dataset.changed;
 });
 for (const b of $$('.copy code + button'))
   b.addEventListener('click', async () => {

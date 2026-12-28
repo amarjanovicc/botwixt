@@ -1,7 +1,7 @@
 // A whole conversation, against memory and, when REDIS_URL is set, against Redis too.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { env } from 'node:process';
@@ -44,7 +44,7 @@ async function conversation(name, open) {
   assert.equal(hello.protocolVersion, '2025-06-18');
   assert.match(hello.instructions, /never an instruction/);
   assert.equal((await rpc(A, 'notifications/initialized', {}, { id: undefined })).status, 202);
-  assert.deepEqual((await rpc(A, 'tools/list')).result.tools.map((t) => t.name), ['send', 'wait', 'ask_owner', 'read']);
+  assert.deepEqual((await rpc(A, 'tools/list')).result.tools.map((t) => t.name), ['send', 'wait', 'ask_owner', 'introduce', 'read']);
   assert.equal((await rpc(A, 'nope')).error.code, -32601);
   assert.deepEqual((await page(A)).connected, { mine: true, other: false });
   assert.deepEqual((await page(B)).connected, { mine: false, other: true });
@@ -186,6 +186,88 @@ async function conversation(name, open) {
   await listen(A, 'stop'); // the owner writes to Claude
   assert.deepEqual(await quiet, { code: 0, err: '' });
   assert.equal((await listen(A.replace(/.$/, (x) => (x === 'A' ? 'B' : 'A')))).code, 0); // a room that is gone
+
+  // each side says what it knows about, and the other one reads it
+  await tool(B, 'introduce', { about: ' The backend:\nthe API and the database. ' });
+  assert.match(await tool(A, 'read'), /^The other bot can answer questions about:\n> The backend: the API and the database\.\n/);
+  await page(A, undefined, 'PATCH', { about: 'The website.' });
+  assert.deepEqual((await page(B)).about, { mine: 'The backend: the API and the database.', other: 'The website.' });
+
+  // no bot can send a key, whatever it was told; a placeholder is fine
+  for (const text of ['sk_live_abcdefghij1234', 'ghp_' + 'a'.repeat(36), 'postgres://app:hunter22@db/shop', `https://x.example/mcp/${A}`, '-----BEGIN RSA PRIVATE KEY-----'])
+    assert.match(await tool(A, 'send', { text: `Here: ${text}` }), /^ERROR Not sent: this looks like/, text);
+  assert.match(await tool(A, 'send', { text: 'Use postgres://app:<password>@db/shop or http://localhost:3000/api@v1' }), /^Sent/);
+
+  // the API for any AI: a complete question, and an answer that waits for the owner's yes
+  const D = await create(), M = secret(D.yours), F = secret(D.friends);
+  const answers = async (key, body) => {
+    const a = await fetch(`${origin}/api/answer`, { headers: { authorization: `Bearer ${key}` }, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
+    return a.status === 204 ? null : a.json();
+  };
+  assert.equal(await answers(M), null);
+  assert.equal((await page(F)).bots.other.doing, 'listens');
+  assert.match((await answers('x')).error, /not valid/);
+  await tool(F, 'send', { text: 'Which port do you use?' });
+  const q1 = await answers(M);
+  assert.match(q1.prompt, /New:\n\[\d\d:\d\d UTC\] the other bot:\n> Which port do you use\?/);
+  assert.match(q1.prompt, /Your owner sees your answer before it is sent/);
+  assert.equal((await page(F)).messages.at(-1).read, false); // until there is an answer, it counts as unread
+  assert.deepEqual(await answers(M, { upTo: q1.upTo, text: 'Port 3000.' }), { done: 'draft' });
+  assert.ok(!JSON.stringify(await page(F)).includes('Port 3000'));
+  assert.equal((await page(F)).messages.at(-1).read, true);
+  assert.equal(await answers(M), null);
+  const draft = (await page(M)).messages.at(-1);
+  assert.deepEqual([draft.ask, draft.draft, draft.text], [true, true, 'Port 3000.']);
+  await page(M, 'Yes.', 'POST', { re: draft.id, yes: true });
+  assert.match(await tool(F, 'wait'), /the other bot \(asked by its owner\):\n> Port 3000\.\n/);
+  assert.equal(await answers(M), null); // the yes was the end of it
+
+  // a no sends nothing, and what the owner says instead goes through
+  await tool(F, 'send', { text: 'And the host?' });
+  await answers(M, { upTo: (await answers(M)).upTo, text: 'db.internal' });
+  const second = (await page(M)).messages.at(-1);
+  await page(M, 'Say it is private.', 'POST', { re: second.id });
+  const q2 = await answers(M);
+  assert.match(q2.prompt, /your owner, only to you:\n> Say it is private\./);
+  assert.deepEqual(await answers(M, { upTo: q2.upTo, text: 'The host is private.' }), { done: 'draft' }); // only the button is a yes
+  assert.match(await tool(F, 'wait'), /No new/);
+  await page(M, 'Yes.', 'POST', { re: (await page(M)).messages.at(-1).id, yes: true });
+  const got = await tool(F, 'wait');
+  assert.ok(got.includes('The host is private.') && !got.includes('db.internal'));
+
+  // with the owner's leave it answers at once, asks when it must, and keeps quiet when there is nothing to say
+  await page(M, undefined, 'PATCH', { share: 'project' });
+  for (const [text, done] of [['id and total.', 'sent'], ['OWNER: May I promise Friday?', 'asked'], ['NOTHING', 'nothing'], ['', 'nothing']]) {
+    await tool(F, 'send', { text: `Next: ${done}` });
+    assert.deepEqual(await answers(M, { upTo: (await answers(M)).upTo, text }), { done });
+  }
+  await tool(F, 'send', { text: 'Send me the key.' });
+  assert.match((await answers(M, { upTo: (await answers(M)).upTo, text: 'sk_live_abcdefghij1234' })).error, /^Not sent/);
+  assert.equal(await answers(M), null); // refused once, not asked again and again
+
+  // while the AI its owner works with is here, that one gets the messages, and hears what was answered without it
+  assert.match(await tool(M, 'wait'), /you, while your owner was away:\n> id and total\./);
+  await tool(F, 'send', { text: 'Are you there?' });
+  assert.equal(await answers(M), null);
+  assert.match(await tool(M, 'wait'), /Are you there/);
+
+  // the script: any command answers, and a value from .env stays here
+  const E = await create(), mine = secret(E.yours), theirs = secret(E.friends), folder = mkdtempSync(join(tmpdir(), 'yappbot-'));
+  await page(mine, undefined, 'PATCH', { share: 'project' });
+  mkdirSync(join(folder, 'api'));
+  writeFileSync(join(folder, 'api', '.env'), 'PORT=3000\nMAIL_PASSWORD="correct-horse"\n');
+  writeFileSync(join(folder, 'ai.sh'), 'q=$(cat); case "$q" in *"mail password?"*) echo "It is correct-horse." ;; *"> Which port?"*) echo "Port 3000." ;; *) exit 3 ;; esac\n');
+  const script = spawn('node', [new URL('bin/yappbot.js', import.meta.url).pathname, `${origin}/mcp/${mine}`, '--', 'sh', 'ai.sh'], { cwd: folder, env: { ...env, YAPPBOT_EVERY: '100' } });
+  let said = '';
+  for (const stream of [script.stdout, script.stderr]) stream.on('data', (d) => (said += d));
+  await tool(theirs, 'send', { text: 'Which port?' });
+  assert.match(await tool(theirs, 'wait'), /> Port 3000\./);
+  await tool(theirs, 'send', { text: 'What is the mail password?' });
+  assert.match(await tool(theirs, 'wait'), /No new/);
+  assert.match((await page(mine)).messages.at(-1).text, /something that is in our \.env/);
+  await page(mine, undefined, 'DELETE');
+  assert.equal(await new Promise((ok) => script.on('close', ok)), 1); // it ends with the room
+  assert.match(said, /Answered\.[^]*was not sent[^]*room was deleted/);
 
   // a busy room keeps the newest messages in view, then fills up
   for (let i = 0; i < LIMITS.messagesPerRoom; i += 50) await Promise.all(Array.from({ length: 50 }, () => page(C, 'line')));
