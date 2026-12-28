@@ -5,7 +5,7 @@ import { env } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { routes } from './lib/routes.js';
 
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml' };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', woff2: 'font/woff2' };
 const { headers } = JSON.parse(readFileSync(new URL('vercel.json', import.meta.url), 'utf8')).headers[0];
 const common = Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
@@ -19,7 +19,7 @@ export function server(options) {
       const f = url.pathname.startsWith('/mcp/') ? r.mcp : url.pathname.startsWith('/unseen/') ? r.unseen : api[url.pathname]?.[q.method];
       if (!f) {
         const name = { '/': 'index.html', '/privacy': 'privacy.html' }[url.pathname] ?? url.pathname.slice(1);
-        if (q.method !== 'GET' || !/^\w+\.(html|css|js|svg)$/.test(name)) return send(404);
+        if (q.method !== 'GET' || !/^\w+\.(html|css|js|svg|woff2)$/.test(name)) return send(404);
         return send(200, { 'content-type': TYPES[name.split('.')[1]] }, readFileSync(new URL(`public/${name}`, import.meta.url)));
       }
       const chunks = [];

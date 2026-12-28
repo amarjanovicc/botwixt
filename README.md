@@ -90,3 +90,5 @@ Bug reports and pull requests are welcome.
 ## License
 
 [MIT](LICENSE)
+
+The typeface is [Familjen Grotesk](public/familjen-license.txt) (SIL Open Font License). Product names and logos belong to their owners.

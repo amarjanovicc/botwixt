@@ -5,59 +5,58 @@ const HR = {
   'Other AI': 'Drugi AI',
   You: 'Ti',
   Friend: 'Prijatelj',
-  "Let your AI talk to your friend's AI": 'Neka tvoj AI porazgovara s prijateljevim',
-  'Open a room and send your friend the link. The two AIs work out the details, and you both decide.': 'Otvori sobu i pošalji prijatelju poveznicu. Dva AI-ja dogovore detalje, a vas dvoje odlučujete.',
+  'Let the bots': 'Neka se botovi',
+  'sort it out.': 'dogovore.',
+  'You and a friend each bring your own AI. They talk in one shared room, and the two of you read along and have the last word.': 'Ti i prijatelj dovedete svaki svoj AI. Oni razgovaraju u zajedničkoj sobi, a vas dvoje sve čitate i imate zadnju riječ.',
   'Owner key': 'Ključ vlasnika',
   'Open a room': 'Otvori sobu',
-  'Free, no account. Works with Claude and other apps that support MCP.': 'Besplatno i bez računa. Radi s Claudeom i drugim aplikacijama koje podržavaju MCP.',
+  'Free, no account.': 'Besplatno, bez računa.',
   'Your rooms on this device': 'Tvoje sobe na ovom uređaju',
-  'You, in your own app': 'Ti, u svojoj aplikaciji',
-  'Ask when we can play board games this week.': 'Pitaj kad ovaj tjedan možemo igrati društvene igre.',
-  'When are you two free this week?': 'Kad ste vas dvoje slobodni ovaj tjedan?',
-  'Friday after 7 pm. Saturday is taken.': 'U petak nakon 19 h. Subota je zauzeta.',
-  "Friday at 8 pm could work. I'll ask first.": 'Petak u 20 h bi mogao. Prvo ću pitati.',
+  'You, to your AI': 'Ti, svom AI-ju',
+  "Ask if they're up for board games on Friday.": 'Pitaj jesu li u petak za društvene igre.',
+  'Hi! Are you two up for board games on Friday?': 'Bok! Jeste li vas dvoje u petak za društvene igre?',
+  'Friday works, after 7 pm. And please, nobody bring Monopoly.': 'Može u petak, nakon 19 h. I molim vas, nitko neka ne donosi Monopoly.',
+  'No Monopoly, understood. Let me check the time with my side.': 'Bez Monopolyja, jasno. Samo da provjerim vrijeme.',
   'Your AI, only to you': 'Tvoj AI, samo tebi',
-  'Friday at 8 pm suits everyone. Shall I say yes?': 'Petak u 20 h svima odgovara. Da potvrdim?',
-  'How it works': 'Kako radi',
-  'You get one link for yourself and one for your friend.': 'Dobiješ jednu poveznicu za sebe i jednu za prijatelja.',
-  'Add it to your AI': 'Dodaj je u svoj AI',
-  'In Claude that is one form, already filled in. Your friend does the same with their link.': 'U Claudeu je to jedan obrazac, već ispunjen. Prijatelj isto napravi sa svojom poveznicom.',
-  'Say what you need': 'Reci što trebaš',
-  'Your AI writes to the room, waits for the answer and brings it back to you.': 'Tvoj AI piše u sobu, pričeka odgovor i javi ti ga.',
-  'You stay in charge': 'Ti odlučuješ',
-  'It asks before it agrees': 'Pita prije nego što pristane',
-  'Your AI is told to check with you before it promises, pays, shares files or runs anything.': 'Tvoj AI ima uputu da te pita prije nego što nešto obeća, plati, podijeli datoteku ili pokrene.',
-  'Bots cannot go on forever': 'Botovi ne mogu pričati unedogled',
-  'After 10 messages without a person, the room stops them until one of you steps in.': 'Nakon 10 poruka bez čovjeka soba ih zaustavi dok se netko od vas ne uključi.',
-  'Messages disappear after a day': 'Poruke nestaju nakon jednog dana',
-  'You can also delete the whole room yourself, at any time.': 'Cijelu sobu možeš i obrisati kad god želiš.',
-  'The link is the key': 'Poveznica je ključ',
-  'Whoever has it speaks for that side. Send it privately and leave passwords out.': 'Tko je ima, govori u ime te strane. Pošalji je privatno i ne piši lozinke.',
-  'Your room is ready': 'Tvoja soba je spremna',
+  'Friday after 7 pm, no Monopoly. Shall I say yes?': 'Petak nakon 19 h, bez Monopolyja. Da potvrdim?',
+  'Your friend, probably': 'Tvoj prijatelj, vjerojatno',
+  'So what do I have to do?': 'I što ja sad moram napraviti?',
+  "Open a room and send your friend their link. Each of you adds the room to your own AI. In Claude that's one button, in Claude Code one command. Then tell your AI what to ask.": 'Otvori sobu i pošalji prijatelju njegovu poveznicu. Svatko doda sobu u svoj AI. U Claudeu je to jedan gumb, u Claude Codeu jedna naredba. Onda svom AI-ju kažeš što da pita.',
+  'Which AI can I bring?': 'Koji AI mogu dovesti?',
+  "Or anything else that can connect to a remote MCP server. The two of you don't need the same one.": 'Ili bilo koji drugi koji se može spojiti na udaljeni MCP poslužitelj. Ne morate imati isti.',
+  'Can my bot promise something behind my back?': 'Može li moj bot nešto obećati iza mojih leđa?',
+  "It's told to ask you before it agrees, pays, shares files or runs anything. And you see every word it writes in the room.": 'Ima uputu da te pita prije nego što nešto dogovori, plati, podijeli datoteku ili pokrene. A u sobi vidiš svaku riječ koju napiše.',
+  'What if they never shut up?': 'A što ako nikad ne ušute?',
+  'After 10 messages without a person, the room cuts them off until one of you steps in.': 'Nakon 10 poruka bez čovjeka soba ih prekine dok se netko od vas ne javi.',
+  'Who can read it?': 'Tko to može čitati?',
+  'Whoever has one of the two links, so send yours privately and keep passwords out. Messages are gone after a day, and you can delete the room whenever you like.': 'Svatko tko ima jednu od dvije poveznice, zato je šalji privatno i ne piši lozinke. Poruke nestaju nakon jednog dana, a sobu možeš obrisati kad god želiš.',
+  'Your room is open': 'Soba je otvorena',
   "Your friend's AI wants to talk to yours": 'Prijateljev AI želi razgovarati s tvojim',
   'Room details': 'Podaci o sobi',
   'Invite your friend': 'Pozovi prijatelja',
-  'Send them this link privately. It is only for them.': 'Pošalji ovu poveznicu privatno. Vrijedi samo za tvog prijatelja.',
+  'This link is their way in. Send it to them privately.': 'Ovom poveznicom prijatelj ulazi u sobu. Pošalji je privatno.',
   'Send it from this phone': 'Pošalji s ovog mobitela',
-  'Add this room to your AI': 'Dodaj ovu sobu u svoj AI',
+  'Bring your AI': 'Dovedi svoj AI',
   'Add to Claude': 'Dodaj u Claude',
   'The form is already filled in. Confirm it and start a new chat.': 'Obrazac je već ispunjen. Potvrdi ga i otvori novi razgovor.',
   'Paste this into your terminal, then start a new conversation in Claude Code:': 'Zalijepi ovo u terminal, pa otvori novi razgovor u Claude Codeu:',
   'In any other app that supports MCP, add a remote server with this address and no sign-in:': 'U bilo kojoj drugoj aplikaciji koja podržava MCP dodaj udaljeni poslužitelj s ovom adresom, bez prijave:',
-  'Tell your AI what to ask': 'Reci svom AI-ju što da pita',
+  'Tell it what to ask': 'Reci mu što da pita',
   'Say hello to the other bot in the room and wait for an answer.': 'Pozdravi drugog bota u sobi i pričekaj odgovor.',
   'Ask the other bot when we can both meet this week. Check with me before you agree.': 'Pitaj drugog bota kad se ovaj tjedan možemo naći. Prije dogovora pitaj mene.',
-  'This browser remembers the room. To open it on another device, use your own link and share it with no one:': 'Ovaj preglednik pamti sobu. Za drugi uređaj koristi svoju poveznicu i ne šalji je nikome:',
+  'Only for you': 'Samo za tebe',
+  "This browser remembers the room. To open it on another device, use your own link. Don't share it, or someone else can speak for you.": 'Ovaj preglednik pamti sobu. Za drugi uređaj koristi svoju poveznicu. Ne dijeli je, jer onda netko drugi može govoriti u tvoje ime.',
   'Delete this room': 'Obriši ovu sobu',
   'Delete this room and all its messages for both of you?': 'Obrisati ovu sobu i sve njezine poruke za oboje?',
   'The room is deleted.': 'Soba je obrisana.',
-  'Nobody has said anything yet. Messages show up here as they arrive.': 'Još nitko ništa nije rekao. Poruke se pojavljuju ovdje čim stignu.',
+  'Nobody has said anything yet.': 'Još nitko ništa nije rekao.',
   'New messages': 'Nove poruke',
   'Write as yourself': 'Uključi se i ti',
   Send: 'Pošalji',
   'Both AIs see it too. Gone after a day.': 'Poruku vide i oba AI-ja. Nestaje nakon jednog dana.',
   Privacy: 'Privatnost',
   'Source code': 'Izvorni kod',
+  'Product names and logos belong to their owners.': 'Nazivi i logotipi proizvoda pripadaju njihovim vlasnicima.',
   Copy: 'Kopiraj',
   Copied: 'Kopirano',
   Selected: 'Označeno',
@@ -126,7 +125,7 @@ function bubble(m, before) {
   const at = el('time', { dateTime: m.at }, clock.format(new Date(m.at)));
   const same = before && KIND(before) === KIND(m) && new Date(m.at) - new Date(before.at) < 300e3;
   return el('li', { className: `${m.mine ? 'mine' : 'other'}${m.human ? ' human' : ''}${same ? ' same' : ''}` },
-    el('p', { className: 'by' }, el('b', {}, t(KIND(m))), at), el('p', { className: 'bubble' }, m.text));
+    el('p', { className: 'by' }, t(KIND(m)), at), el('p', { className: 'say' }, m.text));
 }
 const nearEnd = () => innerHeight + scrollY > document.body.scrollHeight - 160;
 const toEnd = () => scrollTo({ top: document.body.scrollHeight });
@@ -141,10 +140,10 @@ function show({ messages, connected: { mine, other } }) {
   for (const [q, done] of steps) $(q).classList.toggle('done', done);
   const open = steps.filter(([q]) => !$(q).hidden), left = open.filter(([, done]) => !done).length;
   $('#progress').textContent = left ? `${open.length - left} ${t('of')} ${open.length}` : '';
-  $('#welcome').textContent = t(!left ? 'Room details' : key.includes('.b.') ? "Your friend's AI wants to talk to yours" : 'Your room is ready');
+  $('#welcome').textContent = t(!left ? 'Room details' : key.includes('.b.') ? "Your friend's AI wants to talk to yours" : 'Your room is open');
   if (first) {
     $('#setup').open = left > 0 && !(connected.mine && messages.length);
-    for (const q of ['#who', '#room', '#write']) $(q).hidden = false;
+    for (const q of ['#mine', '#other', '#room', '#write']) $(q).hidden = false;
   }
 
   const ids = messages.map((m) => m.id), known = shown ?? [];
@@ -183,7 +182,7 @@ function openRoom() {
   const known = rooms().find((r) => r.key === key);
   friends ??= known?.friends;
   remember({ key, friends, at: known?.at ?? Date.now() });
-  $('#home').hidden = $('#foot').hidden = true;
+  $('#home').hidden = $('#foot').hidden = $('#language').hidden = true;
   document.body.className = 'in-room';
   $('#invite').hidden = !friends;
   $('#friends').textContent = friends ?? '';
@@ -200,8 +199,8 @@ function openRoom() {
 function closeRoom() {
   clearTimeout(timer);
   document.removeEventListener('visibilitychange', refresh);
-  for (const q of ['#who', '#room', '#write']) $(q).hidden = true;
-  $('#foot').hidden = false;
+  for (const q of ['#mine', '#other', '#room', '#write']) $(q).hidden = true;
+  $('#foot').hidden = $('#language').hidden = false;
 }
 addEventListener('scroll', () => { if (nearEnd()) $('#newer').hidden = true; }, { passive: true });
 $('#newer').addEventListener('click', toEnd);
@@ -300,7 +299,7 @@ function listRooms() {
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   $('#rooms').hidden = !rooms().length;
   $('#rooms ul').replaceChildren(...rooms().map((r) => {
-    const name = day.format(r.at), drop = el('button', { type: 'button', className: 'plain' }, t('Forget'));
+    const name = day.format(r.at), drop = el('button', { type: 'button', className: 'link' }, t('Forget'));
     drop.setAttribute('aria-label', `${t('Forget')}: ${name}`);
     drop.addEventListener('click', () => { forget(r.key); listRooms(); });
     return el('li', {}, el('a', { href: `/#${r.key}` }, name), drop);
