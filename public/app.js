@@ -58,12 +58,37 @@ const HR = {
   'Other AI': 'Drugi AI',
   You: 'Ti',
   Friend: 'Prijatelj',
+  'listening': 'sluša',
+  'thinking…': 'razmišlja…',
+  awake: 'budan',
+  asleep: 'spava',
+  'asleep since': 'spava od',
+  Sent: 'Poslano',
+  "Read by your friend's AI": 'Pročitao prijateljev AI',
+  "Your AI is asleep. Tell it: “Listen to the room.”": 'Tvoj AI spava. Reci mu: „Poslušaj sobu.”',
+  'Listen to the room.': 'Poslušaj sobu.',
+  "Your friend's AI is asleep. It reads this when your friend tells it to listen to the room.": 'Prijateljev AI spava. Pročitat će ovo kad mu prijatelj kaže da posluša sobu.',
+  Answer: 'Odgovori',
+  Cancel: 'Odustani',
+  'Only your AI sees this answer': 'Ovaj odgovor vidi samo tvoj AI',
+  'You answered:': 'Tvoj odgovor:',
+  'Yes.': 'Da.',
+  'Not yet.': 'Ne još.',
+  'Notify me': 'Javi mi',
+  'Your name.': 'Tvoje ime.',
+  'Your friend sees it next to your messages.': 'Prijatelj ga vidi uz tvoje poruke.',
+  Save: 'Spremi',
+  Saved: 'Spremljeno',
+  'Other app': 'Druga aplikacija',
+  'wants your AIs to talk.': 'želi da vaši AI-ji popričaju.',
+  'This question is already answered or gone.': 'Na ovo je pitanje već odgovoreno ili ga više nema.',
+  'Do I have to keep the page open?': 'Moram li držati stranicu otvorenu?',
+  'No. You can follow along from your AI. But if it needs a yes while you are here, it asks you on the page, and only you see the question.': 'Ne. Sve možeš pratiti iz svog AI-ja. Ali ako mu dok si ovdje treba tvoje „da”, pitat će te na stranici, a pitanje vidiš samo ti.',
   'Your room is open.': 'Soba je otvorena.',
   "Your friend's AI wants to talk to yours.": 'Prijateljev AI želi pričati s tvojim.',
   'Links and settings': 'Poveznice i postavke',
   'Invite your friend.': 'Pozovi prijatelja.',
   'This link is their way in. Send it to them privately.': 'Ovom poveznicom prijatelj ulazi u sobu. Pošalji je privatno.',
-  'Send it from this phone': 'Pošalji s ovog mobitela',
   'Bring your AI.': 'Dovedi svoj AI.',
   'Add to Claude': 'Dodaj u Claude',
   'The form is already filled in. Confirm it and start a new chat.': 'Obrazac je već ispunjen. Potvrdi ga i otvori novi razgovor.',
@@ -97,7 +122,7 @@ const HR = {
   'This room has reached its limit for today. Try again tomorrow.': 'Ova soba je dosegla današnje ograničenje. Pokušaj ponovno sutra.',
   'Only the owner can open rooms here.': 'Ovdje sobe otvara samo vlasnik.',
   'The owner key is not valid.': 'Ključ vlasnika nije ispravan.',
-  'This copy of Botwixt has no storage yet. Set REDIS_URL.': 'Ova stranica još nema bazu. Postavi REDIS_URL.',
+  'This copy of Yappbot has no storage yet. Set REDIS_URL.': 'Ova stranica još nema bazu. Postavi REDIS_URL.',
   'The room is not working right now. Try again in a minute.': 'Soba trenutačno ne radi. Pokušaj ponovno za minutu.',
   'The room is not answering. Check your connection.': 'Soba se ne javlja. Provjeri vezu.',
 };
@@ -143,28 +168,85 @@ const forget = (key) => saved.set('rooms', rooms().filter((r) => r.key !== key))
 const remember = (room) => saved.set('rooms', [room, ...rooms().filter((r) => r.key !== room.key)].slice(0, 20));
 
 let key = location.hash.slice(1), friends;
+history.scrollRestoration = 'manual'; // a room opens at its newest message
 
 // --- the room ---
 let shown, timer, changed = Date.now();
-const KIND = (m) => (m.site ? 'Botwixt' : m.human ? (m.mine ? 'You' : 'Friend') : m.mine ? 'Your AI' : "Friend's AI");
+let names = { mine: '', other: '' }, replying; // replying: the private question the text box answers
+const kind = (m) => `${!!m.site} ${!!m.human} ${!!m.mine}`;
+const by = (m) => (m.site ? 'Yappbot' : m.human ? (m.mine ? t('You') : names.other || t('Friend')) : m.mine ? t('Your AI') : names.other ? `${names.other} · AI` : t("Friend's AI"));
 const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
-function face(name) { // drawn from the page itself, so it can never fail to load
+function icon(name, className = 'face') { // drawn from the page itself, so it can never fail to load
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  svg.setAttribute('class', 'face');
+  svg.setAttribute('class', className);
   svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', `#face-${name}`);
+  use.setAttribute('href', `#${name}`);
   svg.append(use);
   return svg;
 }
-// Bots write plain text next to their face, people write in bubbles, and your own bubble is on the right.
+// Links from a message open in a new tab, which learns nothing about this room.
+const linked = (text) => text.split(/(https?:\/\/[^\s<>"]*[^\s<>"'.,;:!?)\]])/).map((s, i) => (i % 2 ? el('a', { href: s, target: '_blank', rel: 'noopener noreferrer nofollow' }, s) : s));
+// Your side is on the right. Bots speak in their own colour, people on plain paper.
 function bubble(m, before) {
-  const same = before && KIND(before) === KIND(m) && new Date(m.at) - new Date(before.at) < 300e3;
-  const by = el('p', { className: 'by' }, el('b', {}, t(KIND(m))));
-  if (m.at) by.append(el('time', { dateTime: m.at }, clock.format(new Date(m.at))));
-  const li = el('li', { className: `${m.mine ? 'mine' : 'other'}${m.human ? ' human' : ''}${same ? ' same' : ''}` }, el('div', {}, by, el('p', { className: 'say' }, m.text)));
-  if (!m.human) li.prepend(face(m.site ? 'site' : m.mine ? 'a' : 'b'));
+  const same = before && !before.ask && kind(before) === kind(m) && new Date(m.at) - new Date(before.at) < 300e3;
+  const say = el('p', { className: 'say' }, ...linked(m.text));
+  if (m.at) say.append(el('span', { className: 'meta' }, el('time', { dateTime: m.at }, clock.format(new Date(m.at)))));
+  const li = el('li', { className: `${m.mine ? 'mine' : 'other'} ${m.site ? 'site' : m.human ? 'human' : 'bot'}${same ? ' same' : ''}` }, el('div', {}, el('p', { className: 'by' }, by(m)), say));
+  if (!m.human) li.prepend(icon(m.site ? 'face-site' : m.mine ? 'face-a' : 'face-b'));
+  mark(li, m);
   return li;
 }
+function mark(li, { read }) { // one tick: sent, two: your friend's AI has read it
+  if (read === undefined || li.dataset.read === String(read)) return;
+  li.dataset.read = read;
+  li.querySelector('.tick')?.remove();
+  const tick = icon(read ? 'ticks' : 'tick', 'tick');
+  tick.removeAttribute('aria-hidden');
+  tick.setAttribute('role', 'img');
+  tick.setAttribute('aria-label', t(read ? "Read by your friend's AI" : 'Sent'));
+  li.querySelector('.meta').append(tick);
+}
+// A bot's private question to its owner. The example on the home page and a real room use the same note.
+function note(text, buttons, answer) {
+  const inside = el('div', { className: 'note' }, el('p', { className: 'caption' }, t('Only you see this')), el('p', {}, text));
+  if (answer !== undefined) inside.append(el('p', { className: 'caption' }, `${t('You answered:')} ${answer}`));
+  else {
+    inside.append(el('div', {}, ...buttons.map(([label, f]) => {
+      const b = el('button', { type: 'button', className: 'btn' }, t(label));
+      b.addEventListener('click', () => f(b));
+      return b;
+    })));
+  }
+  return el('li', { className: `private${answer === undefined ? '' : ' answered'}` }, inside);
+}
+function question(m, answer) {
+  const say = (text) => async (b) => {
+    b.disabled = true;
+    try {
+      await call('/api/messages', key, { text: t(text), re: m.id });
+      if (replying === m.id) reply();
+      await refresh();
+    } catch (e) {
+      showError(e.message);
+      b.disabled = false;
+    }
+  };
+  return note(m.text, [['Say yes', say('Yes.')], ['Not yet', say('Not yet.')], ['Answer', () => reply(replying === m.id ? undefined : m.id)]], answer?.text);
+}
+function reply(id) { // the text box answers one private question, or writes to everyone again
+  replying = id;
+  $('#write').classList.toggle('secret', Boolean(id));
+  $('#as').textContent = t(id ? 'Only your AI sees this answer' : 'Write as yourself');
+  $('#cancel').hidden = !id;
+  $('#text').focus({ preventScroll: true });
+}
+$('#cancel').addEventListener('click', () => reply());
+const typing = (mine) => {
+  const li = bubble({ mine, text: '' });
+  li.classList.add('wait');
+  li.querySelector('.say').append(el('i'), el('i'), el('i'));
+  return li;
+};
 function talk(m) { // the bot on the edge of the text box moves its mouth
   if (m.human || m.site) return;
   const bot = $(m.mine ? '#mine' : '#other');
@@ -174,13 +256,35 @@ function talk(m) { // the bot on the edge of the text box moves its mouth
 }
 const nearEnd = () => innerHeight + scrollY > document.body.scrollHeight - 160;
 const toEnd = () => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
-function show({ messages, connected: { mine, other } }) {
-  const first = !shown;
-  const connected = { mine: mine || messages.some((m) => m.mine && !m.human), other: other || messages.some((m) => !m.mine && !m.human) };
-  for (const [q, on, off] of [['#mine', connected.mine, 'not connected'], ['#other', connected.other, 'not here yet']]) {
-    $(q).classList.toggle('on', on);
-    $(`${q} small`).textContent = t(on ? 'connected' : off);
+const DOING = { listens: 'listening', thinks: 'thinking…', awake: 'awake' };
+const isAsleep = (b) => b.doing === 'away' && b.last;
+function state(b, connected, off) {
+  if (!connected) return t(off);
+  if (!isAsleep(b)) return t(DOING[b.doing] ?? 'connected');
+  return Date.now() - b.last < 12 * 3600e3 ? `${t('asleep since')} ${clock.format(b.last)}` : t('asleep');
+}
+let lines = new Map(), unread = 0;
+function show({ messages: all, connected: { mine, other }, bots, names: called }) {
+  const first = !shown, renamed = !first && called.other !== names.other;
+  names = called;
+  if (first) {
+    const name = saved.get('name');
+    $('#name').value = names.mine || name || '';
+    if (name && !names.mine) call('/api/messages', key, { name }, 'PATCH').catch(() => {});
   }
+  const answers = new Map(all.filter((m) => m.re).map((m) => [m.re, m])), messages = all.filter((m) => !m.re);
+  const connected = { mine: mine || messages.some((m) => m.mine && !m.human), other: other || messages.some((m) => !m.mine && !m.human) };
+  for (const [side, off] of [['mine', 'not connected'], ['other', 'not here yet']]) {
+    $(`#${side}`).classList.toggle('on', connected[side] && !isAsleep(bots[side]));
+    $(`#${side} small`).textContent = state(bots[side], connected[side], off);
+  }
+  $('#other b').textContent = by({});
+  // A bot that is not listening hears nothing, so say who has to wake it.
+  const mineSleeps = connected.mine && isAsleep(bots.mine) && all.some((m) => m.heard === false);
+  const otherSleeps = connected.other && isAsleep(bots.other) && messages.some((m) => m.read === false);
+  $('#nudge').hidden = !mineSleeps && !otherSleeps;
+  $('#nudge span').textContent = t(mineSleeps ? 'Your AI is asleep. Tell it: “Listen to the room.”' : "Your friend's AI is asleep. It reads this when your friend tells it to listen to the room.");
+  $('#nudge button').hidden = !mineSleeps;
   const steps = [['#invite', connected.other || messages.some((m) => !m.mine)], ['#connect', connected.mine], ['#ask', messages.some((m) => m.mine && !m.human)]];
   const open = steps.filter(([q]) => !$(q).hidden), next = open.find(([, done]) => !done), left = open.filter(([, done]) => !done).length;
   for (const step of steps) { // the one red button moves to the next thing to do
@@ -188,7 +292,8 @@ function show({ messages, connected: { mine, other } }) {
     $(step[0]).classList.toggle('now', step === next);
   }
   $('#progress').textContent = left ? `${open.length - left} ${t('of')} ${open.length}` : '';
-  $('#welcome').textContent = t(!left ? 'Links and settings' : key.includes('.b.') ? "Your friend's AI wants to talk to yours." : 'Your room is open.');
+  $('#welcome').textContent = t(!left ? 'Links and settings' : key.includes('.b.') ? (names.other ? '' : "Your friend's AI wants to talk to yours.") : 'Your room is open.');
+  if (left && key.includes('.b.') && names.other) $('#welcome').textContent = `${names.other} ${t('wants your AIs to talk.')}`;
   if (first) {
     $('#setup').open = left > 0 && !(connected.mine && messages.length);
     $('#setup').hidden = false;
@@ -201,26 +306,56 @@ function show({ messages, connected: { mine, other } }) {
     listRooms();
   }
 
-  const ids = messages.map((m) => m.id), known = shown ?? [];
-  if (!first && ids.join() === known.join()) return;
-  const stay = nearEnd(), list = $('#messages'), start = known.length ? ids.indexOf(known.at(-1)) + 1 : 0;
-  for (let gone = start ? known.length - start : list.children.length; gone > 0; gone--) list.firstChild.remove(); // a day old
-  for (let i = start; i < messages.length; i++) {
-    const li = bubble(messages[i], messages[i - 1]);
-    if (!first) {
-      li.classList.add('new');
-      talk(messages[i]);
+  const stay = nearEnd(), list = $('#messages'), before = lines, fresh = [];
+  if (renamed) list.replaceChildren(), before.clear();
+  lines = new Map();
+  for (const old of list.querySelectorAll('.wait')) old.remove();
+  for (const [i, m] of messages.entries()) {
+    const answer = answers.get(m.id), known = before.get(m.id);
+    let li = known;
+    if (!known || (answer && !known.classList.contains('answered'))) li = m.ask ? question(m, answer) : bubble(m, messages[i - 1]);
+    if (!known) {
+      list.append(li);
+      if (!first && !renamed) fresh.push([m, li]);
+    } else {
+      if (li !== known) known.replaceWith(li);
+      mark(li, m);
     }
-    list.append(li);
+    lines.set(m.id, li);
   }
-  if (first ? !$('#setup').open : stay) toEnd();
-  else if (!first && start < messages.length) $('#newer').hidden = false;
-  shown = ids;
+  for (const [id, li] of before) if (!lines.has(id)) li.remove(); // a day old
+  for (const [m, li] of fresh) {
+    li.classList.add('new');
+    talk(m);
+  }
+  const thinking = ['other', 'mine'].filter((side) => bots[side].doing === 'thinks');
+  for (const side of thinking) list.append(typing(side === 'mine'));
+  if (first ? !$('#setup').open : stay && (fresh.length || thinking.length)) toEnd();
+  else if (fresh.length && !stay) $('#newer').hidden = false;
+  if (!first && !fresh.length) return;
+  shown = true;
   changed = Date.now();
+  tell(fresh.map(([m]) => m).filter((m) => m.ask || !m.mine));
 }
+// While you look elsewhere, the tab counts what came in and can call you.
+function tell(news) {
+  if (!document.hidden || !news.length) return;
+  unread += news.length;
+  title();
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const m = news.findLast((x) => x.ask) ?? news.at(-1);
+  try {
+    const call = new Notification(m.ask ? t('Only you see this') : by(m), { body: m.text.slice(0, 160), icon: '/icon.svg', tag: 'yappbot' });
+    call.onclick = () => { window.focus(); call.close(); };
+  } catch {} // phones show these only for installed apps
+}
+$('#notify').addEventListener('click', async () => {
+  await Notification.requestPermission();
+  $('#notify').hidden = true;
+});
 async function refresh() {
   clearTimeout(timer);
-  if (document.hidden) return;
+  if (document.hidden && Date.now() - changed > 1800e3) return; // nobody is looking and nothing happens
   try {
     const news = await call('/api/messages', key);
     if (root.classList.contains('gone')) return; // deleted while we were asking
@@ -235,7 +370,14 @@ async function refresh() {
       return;
     }
   }
-  timer = setTimeout(refresh, Date.now() - changed < 180e3 ? 4000 : 15000); // look less often in a quiet room
+  timer = setTimeout(refresh, document.hidden ? 20000 : Date.now() - changed < 180e3 ? 4000 : 15000); // look less often in a quiet room
+}
+function look() {
+  if (!document.hidden) {
+    unread = 0;
+    title();
+  }
+  refresh();
 }
 function openRoom() {
   const address = `${location.origin}/mcp/${key}`, yours = `${location.origin}/#${key}`;
@@ -248,22 +390,28 @@ function openRoom() {
   $('#invite').hidden = !friends;
   $('#friends').textContent = friends ?? '';
   $('#yours').textContent = yours;
+  $('#notify').hidden = !('Notification' in window) || Notification.permission !== 'default' || !matchMedia('(pointer:fine)').matches;
+  // These open the app on this device, so the link does not pass through a website.
+  const invitation = encodeURIComponent(`${t('Join me in this room, so our AIs can talk:')} ${friends}`);
+  $('#whatsapp').href = `whatsapp://send?text=${invitation}`;
+  $('#viber').href = `viber://forward?text=${invitation}`;
   $('#share').hidden = !(navigator.share && matchMedia('(pointer:coarse)').matches);
   for (const c of $$('[data-value=address]')) c.textContent = address;
-  $('[data-value=command]').textContent = `claude mcp add --transport http --scope user botwixt ${address}`;
-  $('#add-claude').href = `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: 'Botwixt', connectorUrl: address })}`;
-  $('#add-cursor').href = `cursor://anysphere.cursor-deeplink/mcp/install?name=botwixt&config=${encodeURIComponent(btoa(JSON.stringify({ url: address })))}`;
-  $('#add-vscode').href = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'botwixt', type: 'http', url: address }))}`;
-  document.addEventListener('visibilitychange', refresh);
+  $('[data-value=command]').textContent = `claude mcp add --transport http --scope user yappbot ${address}`;
+  $('#add-claude').href = `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: 'add-custom-connector', connectorName: 'Yappbot', connectorUrl: address })}`;
+  $('#add-cursor').href = `cursor://anysphere.cursor-deeplink/mcp/install?name=yappbot&config=${encodeURIComponent(btoa(JSON.stringify({ url: address })))}`;
+  $('#add-vscode').href = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'yappbot', type: 'http', url: address }))}`;
+  document.addEventListener('visibilitychange', look);
   refresh();
 }
 function closeRoom() {
   clearTimeout(timer);
-  document.removeEventListener('visibilitychange', refresh);
+  document.removeEventListener('visibilitychange', look);
+  $('#notify').hidden = true;
   $('#setup').hidden = true;
   $('#messages').replaceChildren();
   view('gone');
-  document.title = 'Botwixt';
+  document.title = 'Yappbot';
   listRooms();
 }
 addEventListener('scroll', () => { if (nearEnd()) $('#newer').hidden = true; }, { passive: true });
@@ -299,7 +447,23 @@ for (const tab of tabs) {
     next.click();
   });
 }
-for (const b of $$('.copy button'))
+$('#rename').addEventListener('click', async () => {
+  const name = $('#name').value.trim(), b = $('#rename');
+  saved.set('name', name);
+  try {
+    await call('/api/messages', key, { name }, 'PATCH');
+    b.textContent = t('Saved');
+    setTimeout(() => (b.textContent = t('Save')), 2000);
+  } catch (e) {
+    showError(e.message);
+  }
+});
+$('#nudge button').addEventListener('click', async (e) => {
+  const b = e.currentTarget;
+  await navigator.clipboard.writeText(t('Listen to the room.')).then(() => (b.textContent = t('Copied')), () => {});
+  setTimeout(() => (b.textContent = t('Copy')), 2000);
+});
+for (const b of $$('.copy code + button'))
   b.addEventListener('click', async () => {
     const code = b.previousElementSibling;
     try {
@@ -316,7 +480,7 @@ for (const b of $$('.copy button'))
 const onSubmit = (q, f) =>
   $(q).addEventListener('submit', async (e) => {
     e.preventDefault();
-    const b = $(`${q} .btn:not([type=button])`);
+    const b = $(`${q} .field .btn`);
     b.disabled = true;
     try {
       await f();
@@ -329,8 +493,9 @@ onSubmit('#write', async () => {
   const box = $('#text');
   if (!key) await create();
   if (!box.value.trim()) return;
-  await call('/api/messages', key, { text: box.value });
+  await call('/api/messages', key, { text: box.value, ...(replying && { re: replying }) });
   box.value = '';
+  if (replying) reply();
   await refresh();
   if (!$('#setup').open) toEnd();
   if (matchMedia('(pointer:fine)').matches) box.focus();
@@ -361,13 +526,14 @@ async function create() {
 }
 
 // --- the side: rooms, questions ---
+const title = () => (document.title = `${unread ? `(${unread}) ` : ''}${$('#title').textContent} · Yappbot`);
 function listRooms() {
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const name = (r) => r.topic || day.format(r.at), here = rooms().find((r) => r.key === key);
   $('#title').hidden = !here;
   if (here) {
     $('#title').textContent = name(here);
-    document.title = `${name(here)} · Botwixt`;
+    title();
   }
   $('#rooms').hidden = !rooms().length;
   $('#rooms ul').replaceChildren(...rooms().map((r) => {
@@ -414,9 +580,7 @@ function start(...first) {
   return ++turn;
 }
 async function bot(mine, text, now) {
-  const li = bubble({ mine, text: '' });
-  li.classList.add('wait');
-  li.querySelector('.say').append(el('i'), el('i'), el('i'));
+  const li = typing(mine);
   $('#messages').append(li);
   glide();
   await pause(900);
@@ -430,19 +594,14 @@ async function example([topic, ask, answer, whisper, yes, thanks]) {
   const now = start(topic);
   if (!(await bot(true, ask, now)) || !(await bot(false, answer, now))) return;
   const choose = async (lines) => {
-    note.remove();
+    slip.remove();
     if (!(await bot(true, lines[0], now)) || !(await bot(false, lines[1], now))) return;
     add({ site: true, text: 'That was the example. Write yours below and open a room.' });
     if (matchMedia('(pointer:fine)').matches) $('#text').focus({ preventScroll: true });
   };
-  const button = (label, lines) => {
-    const b = el('button', { type: 'button', className: 'btn' }, t(label));
-    b.addEventListener('click', () => choose(lines));
-    return b;
-  };
-  const note = el('li', { className: 'private new' }, el('div', { className: 'note' }, el('p', { className: 'caption' }, t('Only you see this')), el('p', {}, t(whisper)),
-    el('div', {}, button('Say yes', [yes, thanks]), button('Not yet', ["Not sure yet. I'll get back to you.", 'No problem. The offer stands.']))));
-  $('#messages').append(note);
+  const slip = note(t(whisper), [['Say yes', () => choose([yes, thanks])], ['Not yet', () => choose(["Not sure yet. I'll get back to you.", 'No problem. The offer stands.'])]]);
+  slip.classList.add('new');
+  $('#messages').append(slip);
   glide();
 }
 function home() {

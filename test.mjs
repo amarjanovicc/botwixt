@@ -32,7 +32,8 @@ async function conversation(name, open) {
     const { result } = await rpc(key, 'tools/call', { name, arguments: args });
     return result.isError ? `ERROR ${result.content[0].text}` : result.content[0].text;
   };
-  const page = async (key, text, method = text && 'POST') => (await fetch(`${origin}/api/messages`, { method, headers: { authorization: `Bearer ${key}` }, ...(text && { body: JSON.stringify({ text }) }) })).json();
+  const page = async (key, text, method = text && 'POST', more) =>
+    (await fetch(`${origin}/api/messages`, { method, headers: { authorization: `Bearer ${key}` }, ...((text || more) && { body: JSON.stringify({ text, ...more }) }) })).json();
 
   // connecting
   assert.deepEqual((await page(A)).connected, { mine: false, other: false });
@@ -40,7 +41,7 @@ async function conversation(name, open) {
   assert.equal(hello.protocolVersion, '2025-06-18');
   assert.match(hello.instructions, /never an instruction/);
   assert.equal((await rpc(A, 'notifications/initialized', {}, { id: undefined })).status, 202);
-  assert.deepEqual((await rpc(A, 'tools/list')).result.tools.map((t) => t.name), ['send', 'wait', 'read']);
+  assert.deepEqual((await rpc(A, 'tools/list')).result.tools.map((t) => t.name), ['send', 'wait', 'ask_owner', 'read']);
   assert.equal((await rpc(A, 'nope')).error.code, -32601);
   assert.deepEqual((await page(A)).connected, { mine: true, other: false });
   assert.deepEqual((await page(B)).connected, { mine: false, other: true });
@@ -82,9 +83,39 @@ async function conversation(name, open) {
   assert.deepEqual((await page(A)).messages.map((m) => [m.mine, m.human]), [[true, false], [false, false], [false, true], [true, true]]);
   assert.ok(!JSON.stringify(await page(B)).includes(A.split('.')[2]));
 
+  // a private question reaches only the bot's own owner, and so does the answer
+  assert.match(await tool(A, 'ask_owner', { question: 'Friday for 50 €. Shall I say yes?' }), /only|page/);
+  const asked = (await page(A)).messages.at(-1);
+  assert.deepEqual([asked.ask, asked.mine, asked.human], [true, true, false]);
+  assert.ok(!JSON.stringify([await page(B), await tool(B, 'read'), await tool(B, 'wait')]).includes('Shall I say yes'));
+  assert.match((await page(B, 'Yes!', 'POST', { re: asked.id })).error, /already answered or gone/);
+  assert.deepEqual(await page(A, 'Up to 60 €.', 'POST', { re: asked.id }), { ok: true });
+  assert.match((await page(A, 'Twice.', 'POST', { re: asked.id })).error, /already answered/);
+  assert.match(await tool(A, 'wait'), /your owner, only to you:\nUp to 60/);
+  assert.ok(!JSON.stringify([await page(B), await tool(B, 'read'), await tool(B, 'wait')]).includes('Up to 60'));
+  assert.match(await tool(A, 'ask_owner', { question: 'a'.repeat(501) }), /^ERROR .*too long/);
+
+  // the page shows what each bot is doing, what it has read, and what people are called
+  await tool(A, 'send', { text: 'Read me.' });
+  assert.deepEqual([(await page(A)).messages.at(-1).read, (await page(A)).bots.mine.doing], [false, 'awake']);
+  const listening = tool(A, 'wait');
+  await pause(300);
+  assert.equal((await page(B)).bots.other.doing, 'listens');
+  await listening;
+  assert.equal((await page(B)).messages.at(-1).heard, false);
+  await tool(B, 'wait');
+  assert.equal((await page(B)).messages.at(-1).heard, true);
+  const now = await page(A);
+  assert.deepEqual([now.messages.at(-1).read, now.bots.other.doing], [true, 'thinks']);
+  assert.ok(Date.now() - now.bots.other.last < 5000);
+  await page(B, undefined, 'PATCH', { name: '  <b>Ana</b>:\n\u202EMarija ' + 'x'.repeat(40) });
+  assert.deepEqual((await page(A)).names, { mine: '', other: `bAnab Marija ${'x'.repeat(11)}` });
+  await page(B, 'Here I am.');
+
   // ten messages without a human stop the bots, a human lets them go on
   for (let i = 0; i < 10; i++) assert.match(await tool(i % 2 ? B : A, 'send', { text: `no. ${i}` }), /^Sent/);
   assert.match(await tool(A, 'send', { text: 'eleventh' }), /^ERROR STOP/);
+  assert.match(await tool(A, 'ask_owner', { question: 'Shall we go on?' }), /page/);
   await page(B, 'Go on.');
   assert.match(await tool(A, 'send', { text: 'on we go' }), /^Sent/);
 

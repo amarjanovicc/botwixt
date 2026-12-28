@@ -1,4 +1,4 @@
-// Runs Botwixt on any machine with Node: `npm start`. On Vercel the files in api/ do this job.
+// Runs Yappbot on any machine with Node: `npm start`. On Vercel the files in api/ do this job.
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { env } from 'node:process';
@@ -11,7 +11,7 @@ const common = Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
 export function server(options) {
   const r = routes(options);
-  const api = { '/api/rooms': { POST: r.create }, '/api/messages': { GET: r.messages, POST: r.write, DELETE: r.remove } };
+  const api = { '/api/rooms': { POST: r.create }, '/api/messages': { GET: r.messages, POST: r.write, PATCH: r.rename, DELETE: r.remove } };
   return http.createServer(async (q, res) => {
     const send = (status, more, body) => res.writeHead(status, { ...common, ...more }).end(body);
     try {
@@ -41,5 +41,5 @@ export function server(options) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(env.PORT) || 3000;
-  server().listen(port, () => console.log(`Botwixt is on http://localhost:${port}`));
+  server().listen(port, () => console.log(`Yappbot is on http://localhost:${port}`));
 }
