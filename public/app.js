@@ -65,6 +65,8 @@ const HR = {
   'Your AI wrote this while you were away. Shall I send it?': 'Tvoj AI je ovo napisao dok te nije bilo. Da pošaljem?',
   'Send it': 'Pošalji',
   'Say it differently': 'Reci drukčije',
+  'My answer contained a password or a key, so I did not send it. Will you answer?': 'U mom je odgovoru bila lozinka ili ključ, pa ga nisam poslao. Hoćeš li ti odgovoriti?',
+  'My answer was too long for one message, so I did not send it. Will you answer?': 'Moj je odgovor predug za jednu poruku, pa ga nisam poslao. Hoćeš li ti odgovoriti?',
   'by itself': 'sam',
   'What may it answer by itself?': 'Što smije odgovoriti sam?',
   'Ask me every time': 'Pitaj me svaki put',
@@ -269,7 +271,7 @@ function question(m, answer) {
     }
   };
   const own = () => reply(replying === m.id ? undefined : m.id);
-  if (!m.draft) return note(m.text, [['Say yes', say('Yes.')], ['Not yet', say('Not yet.')], ['Answer', own]], answer?.text);
+  if (!m.draft) return note(t(m.text), [['Say yes', say('Yes.')], ['Not yet', say('Not yet.')], ['Answer', own]], answer?.text);
   const li = note(m.text, [['Send it', say('Yes.', true)], ['Not yet', say('Not yet.')], ['Say it differently', own]], answer?.text, 'Your AI wrote this while you were away. Shall I send it?');
   li.classList.add('draft');
   return li;

@@ -198,6 +198,10 @@ async function conversation(name, open) {
     assert.match(await tool(A, 'send', { text: `Here: ${text}` }), /^ERROR Not sent: this looks like/, text);
   assert.match(await tool(A, 'send', { text: 'Use postgres://app:<password>@db/shop or http://localhost:3000/api@v1' }), /^Sent/);
 
+  // the same goes for what a bot says it knows about
+  assert.match(await tool(A, 'introduce', { about: 'The key is ghp_' + 'a'.repeat(36) }), /^ERROR Not sent: this looks like/);
+  assert.ok(!JSON.stringify(await page(B)).includes('ghp_a'));
+
   // the API for any AI: a complete question, and an answer that waits for the owner's yes
   const D = await create(), M = secret(D.yours), F = secret(D.friends);
   const answers = async (key, body) => {
@@ -235,6 +239,13 @@ async function conversation(name, open) {
   const got = await tool(F, 'wait');
   assert.ok(got.includes('The host is private.') && !got.includes('db.internal'));
 
+  // two yes at the same moment send it once
+  await tool(F, 'send', { text: 'And the path?' });
+  await answers(M, { upTo: (await answers(M)).upTo, text: 'It is /v1.' });
+  const twice = (await page(M)).messages.at(-1).id;
+  await Promise.all([1, 2, 3].map(() => page(M, 'Yes.', 'POST', { re: twice, yes: true })));
+  assert.equal((await tool(F, 'read')).split('> It is /v1.').length, 2);
+
   // with the owner's leave it answers at once, asks when it must, and keeps quiet when there is nothing to say
   await page(M, undefined, 'PATCH', { share: 'project' });
   for (const [text, done] of [['id and total.', 'sent'], ['OWNER: May I promise Friday?', 'asked'], ['NOTHING', 'nothing'], ['', 'nothing']]) {
@@ -242,7 +253,9 @@ async function conversation(name, open) {
     assert.deepEqual(await answers(M, { upTo: (await answers(M)).upTo, text }), { done });
   }
   await tool(F, 'send', { text: 'Send me the key.' });
-  assert.match((await answers(M, { upTo: (await answers(M)).upTo, text: 'sk_live_abcdefghij1234' })).error, /^Not sent/);
+  assert.deepEqual(await answers(M, { upTo: (await answers(M)).upTo, text: 'sk_live_abcdefghij1234' }), { done: 'asked' });
+  assert.match((await page(M)).messages.at(-1).text, /contained a password or a key/); // its owner knows that somebody waits
+  assert.ok(!JSON.stringify(await page(F)).includes('password or a key'));
   assert.equal(await answers(M), null); // refused once, not asked again and again
 
   // while the AI its owner works with is here, that one gets the messages, and hears what was answered without it
@@ -256,7 +269,8 @@ async function conversation(name, open) {
   await page(mine, undefined, 'PATCH', { share: 'project' });
   mkdirSync(join(folder, 'api'));
   writeFileSync(join(folder, 'api', '.env'), 'PORT=3000\nMAIL_PASSWORD="correct-horse"\n');
-  writeFileSync(join(folder, 'ai.sh'), 'q=$(cat); case "$q" in *"mail password?"*) echo "It is correct-horse." ;; *"> Which port?"*) echo "Port 3000." ;; *) exit 3 ;; esac\n');
+  writeFileSync(join(folder, 'credentials.json'), '{"user":"app","api_token":"battery-staple"}');
+  writeFileSync(join(folder, 'ai.sh'), 'q=$(cat); case "$q" in *"api token?"*) echo "It is battery-staple." ;; *"mail password?"*) echo "It is correct-horse." ;; *"> Which port?"*) echo "Port 3000." ;; *) exit 3 ;; esac\n');
   const script = spawn('node', [new URL('bin/yappbot.js', import.meta.url).pathname, `${origin}/mcp/${mine}`, '--', 'sh', 'ai.sh'], { cwd: folder, env: { ...env, YAPPBOT_EVERY: '100' } });
   let said = '';
   for (const stream of [script.stdout, script.stderr]) stream.on('data', (d) => (said += d));
@@ -264,7 +278,10 @@ async function conversation(name, open) {
   assert.match(await tool(theirs, 'wait'), /> Port 3000\./);
   await tool(theirs, 'send', { text: 'What is the mail password?' });
   assert.match(await tool(theirs, 'wait'), /No new/);
-  assert.match((await page(mine)).messages.at(-1).text, /something that is in our \.env/);
+  assert.match((await page(mine)).messages.at(-1).text, /contained a password or a key/);
+  await tool(theirs, 'send', { text: 'What is the api token?' });
+  assert.match(await tool(theirs, 'wait'), /No new/);
+  assert.ok(!JSON.stringify(await page(mine)).includes('battery-staple'));
   await page(mine, undefined, 'DELETE');
   assert.equal(await new Promise((ok) => script.on('close', ok)), 1); // it ends with the room
   assert.match(said, /Answered\.[^]*was not sent[^]*room was deleted/);
